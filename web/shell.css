@@ -1,0 +1,342 @@
+@font-face {
+  font-family: Barlow;
+  src: url('display.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 800;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+:root {
+  color-scheme: dark;
+  background: #101c31;
+  color: #fff4d8;
+  font:
+    500 16px/1.35 system-ui,
+    sans-serif;
+}
+html,
+body {
+  margin: 0;
+  overscroll-behavior: none;
+}
+body {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+}
+#app {
+  isolation: isolate;
+  width: 100%;
+  height: 100svh;
+  position: relative;
+  overflow: hidden;
+}
+body.frame {
+  display: block;
+  min-height: 0;
+}
+.frame #app {
+  height: clamp(455px, 60vw, 822px);
+}
+@media (max-aspect-ratio: 1/1) {
+  body:not(.frame) #app {
+    height: 100svh;
+  }
+}
+@media (max-width: 650px) {
+  .frame #app {
+    height: clamp(510px, 155vw, 692px);
+  }
+}
+@media (display-mode: fullscreen) {
+  .frame #app {
+    height: 100svh;
+  }
+}
+.frame.full #app {
+  height: 100svh;
+}
+canvas,
+#cover {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+canvas {
+  touch-action: none;
+  outline: 0;
+}
+canvas:focus-visible {
+  outline: 2px solid #ffbc50;
+  outline-offset: -2px;
+}
+#cover {
+  background:
+    linear-gradient(90deg, rgba(8, 14, 30, 0.46), rgba(8, 14, 30, 0)),
+    #152942 url('winter.webp') center center/cover;
+  display: flex;
+  align-items: center;
+  padding: clamp(12px, 4vw, 55px);
+}
+#board {
+  text-align: center;
+  width: clamp(248px, 39vw, 428px);
+  background: #fff1cf;
+  color: #182942;
+  padding: clamp(18px, 3vw, 40px) clamp(18px, 2.4vw, 32px);
+  border: 5px solid #fff1cf;
+  outline: 1.5px solid #bca577;
+  outline-offset: -7px;
+  box-shadow: 0 6px 0 #111c2c75;
+  clip-path: polygon(
+    10px 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    10px 100%,
+    0 calc(100% - 10px),
+    0 10px
+  );
+}
+h1 {
+  font:
+    800 clamp(42px, 8vw, 95px)/1 Barlow,
+    system-ui,
+    sans-serif;
+  margin: 0;
+  text-transform: uppercase;
+}
+h1 span {
+  display: inline-block;
+  font-size: 0.73em;
+  padding: 0.1em 0.2em 0.13em;
+  background: #172942;
+  border: 2px solid #fdb344;
+  color: #ffba47;
+  vertical-align: 0.072em;
+}
+html[lang='en'] h1 {
+  font-size: clamp(32px, 5.1vw, 62px);
+}
+#subtitle {
+  font:
+    bold clamp(15px, 1.6vw, 21px)/1.3 Georgia,
+    serif;
+  color: #a52a23;
+  margin: 0.57em 0;
+}
+.rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 3px;
+  background: #156360;
+  margin: 24px 4px;
+}
+i {
+  border: 3px solid #156360;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff1cf;
+}
+i:first-child,
+i:last-child {
+  background: #ffbc49;
+}
+#status {
+  margin: 16px 0 12px;
+  font-size: clamp(15px, 1.47vw, 18px);
+}
+progress {
+  width: 100%;
+  height: 9px;
+  display: block;
+  appearance: none;
+  border: 0;
+  background: #ceb78b;
+  accent-color: #b73022;
+  color: #b73022;
+}
+progress::-webkit-progress-bar {
+  background: #dbcaa3;
+}
+progress::-webkit-progress-value {
+  background: #b73022;
+}
+progress::-moz-progress-bar {
+  background: #b73022;
+}
+#retry,
+#windows {
+  display: block;
+  margin: 10px auto 0;
+  padding: 11px 8px;
+  min-height: 44px;
+  width: 100%;
+  border: 0;
+  text-decoration: none;
+  background: #142941;
+  font:
+    800 21px/1 Barlow,
+    system-ui,
+    sans-serif;
+  color: #fff6de;
+  cursor: pointer;
+}
+#retry {
+  background: #ad2c20;
+}
+#retry:focus-visible,
+#windows:focus-visible {
+  outline: 3px solid #172942;
+  outline-offset: 3px;
+}
+@media (max-width: 650px) and (min-height: 480px) {
+  #cover {
+    align-items: flex-end;
+    justify-content: center;
+    background-position: 62% 50%;
+  }
+  #board {
+    width: min(355px, 100%);
+  }
+}
+@media (max-height: 425px) {
+  #board {
+    padding: 10px 15px;
+  }
+  #gameName {
+    font-size: 36px;
+  }
+  .rail {
+    margin: 14px 0;
+  }
+  #status {
+    margin: 9px 0;
+  }
+  #retry,
+  #windows {
+    min-height: 40px;
+    padding: 8px;
+  }
+  #cover {
+    justify-content: center;
+  }
+}
+
+.sr,
+#readButton:not(:focus),
+#textBox[hidden] + #cue,
+#cue:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  padding: 0;
+  white-space: nowrap;
+  clip-path: inset(50%);
+  border: 0;
+}
+#readButton:focus,
+#textBox,
+#cue:not(:empty) {
+  position: absolute;
+  z-index: 2;
+  inset: auto auto 14px 14px;
+  max-width: calc(100% - 28px);
+  background: #fff1cf;
+  color: #172942;
+  border: 2px solid #142942;
+  border-radius: 4px;
+  padding: 12px 16px;
+  box-shadow: 0 4px 0 #111c2c75;
+}
+#textBox {
+  inset: 12px auto auto 12px;
+  width: 405px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 76px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#textBox h2 {
+  margin: 0 0 6px;
+  font:
+    800 30px/1.1 Barlow,
+    system-ui,
+    sans-serif;
+}
+#summary {
+  font:
+    500 17px/1.45 Georgia,
+    serif;
+  margin: 8px 0 14px;
+}
+#textBox button,
+#readButton:focus {
+  font: 700 16px/1.33 system-ui;
+  cursor: pointer;
+}
+#textBox button {
+  text-align: left;
+  background: #172942;
+  border: 0;
+  color: #fffbef;
+  padding: 10px 12px;
+  border-radius: 4px;
+  min-height: 44px;
+}
+#actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 8px;
+}
+#textBox #closePanel {
+  margin-top: 12px;
+  width: 100%;
+  background: #14635f;
+  text-align: center;
+}
+#textBox button:hover {
+  background: #a12920;
+}
+#textBox :focus-visible,
+#readButton:focus {
+  outline: 3px solid #ae3125;
+  outline-offset: 2px;
+}
+#cue:not(:empty) {
+  font-weight: 700;
+  background: #ffbc49;
+  pointer-events: none;
+}
+#textBox[hidden] + #cue {
+  inset: 0 auto auto 0;
+  border: 0;
+  padding: 0;
+}
+
+#textBox:not([hidden]) {
+  box-shadow:
+    0 6px 0 #111c2c75,
+    0 0 0 100vmax #071629a3;
+}
+#textBox button[data-action^='choice'] {
+  grid-column: 1/-1;
+}
+#textBox:has([data-action^='choice']) [data-action='back'] {
+  grid-column: 1/-1;
+  background: #374c61;
+}
+#textBox #actions button:hover {
+  background: #a12920;
+}

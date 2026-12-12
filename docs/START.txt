@@ -1,0 +1,71 @@
+SNOWLINE 47    /    LINKA 47                                      1.0.0
+Posledný spoj na hvezdáreň                            Slovensky · English
+
+Rozbaľ celý priečinok a spusti Snowline47.exe. Súbor Snowline47.pck
+nechaj vedľa neho. Ide o nepodpísanú ukážku pre Windows x64 s OpenGL.
+Hra funguje bez internetu. Online verzia a zdrojové súbory sú dolu.
+
+PRVÁ JAZDA
+
+1. Stlač Enter. Na nástupišti choď za Jarom klávesom 1 alebo klikni
+   na jeho meno. Vyber si brzdy alebo motor. Klávesom 2 si môžeš dať
+   na cestovný lístok pečiatku. Lístok zavrieš klávesom Enter.
+2. Klávesom 3 prejdi do kabíny. Nechaj zapnutého asistenta a stlač
+   Enter. Stlačením T zapni stály ťah. Asistent pribrzdí pri moste
+   a zastaví na ďalšej stanici. Rýchlosť môžeš kedykoľvek znížiť.
+3. Na výzvu Zazvoň teraz stlač medzerník. Na každom úseku čakajú dve
+   schránky. Vypočuj si ďalšieho cestujúceho. Na konci rozhodni,
+   kam má zasvietiť maják. Ďalšie závery odomknú tri splnené sľuby
+   a tri pečiatky.
+
+A / D         chôdza             W / S           ťah a brzda
+1 / 2         voľba odpovede     1 / 2 / 3       osoba, pečiatka, dvere
+E / Enter     potvrdiť           P / Esc         prestávka alebo späť
+T             stály ťah          C               zmena kamery
+H             skryť rozhranie    M               vypnúť alebo zapnúť zvuk
+
+V nastaveniach sa dá znížiť úroveň detailov, obmedziť pohyb kamery
+a vypnúť hudbu. Cesta sa ukladá pri stanici. Pri návrate počas jazdy
+sa úsek začne od poslednej stanice. Nová hra nahradí uloženú cestu
+až po potvrdení. Kontrolný režim --verify-journey uloženú cestu nemení.
+
+-----------------------------------------------------------------------
+
+SNOWLINE 47    /    Last tram to the observatory
+
+Extract the entire folder and start Snowline47.exe with Snowline47.pck
+next to it. This unsigned Windows x64 demo uses OpenGL and runs offline.
+Select EN on the title screen or launch Snowline47.exe -- --english.
+
+FIRST JOURNEY
+
+1. Press Enter. Press 1 to approach Jaro or click his name. Choose
+   brakes or an extra motor. Press 2 on the platform to get a stamp.
+   Close the ticket with Enter.
+2. Press 3 to board. Leave assistance on, press Enter to depart and
+   press T to apply continuous power. Assist will slow you down for
+   the bridge and stop at the next station. You can still brake.
+3. Press Space at the Ring now cue. Look out for two post boxes on
+   each section. Speak to the next passenger. Decide where to point
+   the beacon at the end. Three stamps and three kept promises open
+   up two more endings.
+
+A / D         walk               W / S           power and brake
+1 / 2         choose a reply     1 / 2 / 3       person, stamp, doors
+E / Enter     confirm            P / Esc         pause or go back
+T             toggle power       C               cycle cameras
+H             toggle HUD         M               toggle sound
+
+Settings include reduced motion, lower detail and music controls.
+The game resumes at the last station. Starting a new journey replaces
+the previous checkpoint after confirmation. The verification route
+leaves personal saves untouched.
+
+Local save      %APPDATA%\Godot\app_userdata\Snowline 47\snowline47.json
+Play online     https://ivan-beneda.vezen.chatgpt.site/?p=snowline-47
+Source          https://github.com/Ivan-Beneda/snowline-47
+Engine          Godot 4.7.2    https://godotengine.org/license/
+Notices         THIRD-PARTY.txt
+
+Fictional portfolio game made with AI assistance.
+Vymyslená horská trať a postavy. Hra vznikla s pomocou AI.

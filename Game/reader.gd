@@ -1,0 +1,140 @@
+extends RefCounted
+
+# Present just the current view to the optional browser reading panel.
+# Its actions use the game's own registered controls. No simulation or
+# checkpoint data can be loaded by this bridge.
+const Trip=preload("res://trip.gd")
+const Words=preload("res://book.gd")
+const Mode=Trip.Mode
+const SCREENS:=["platform","talk","cab","moving","arrival","stamp","finish"]
+var window
+var listener
+var game
+var last_signature:=[]
+var text_brake:=false
+
+func attach(owner):
+	game=owner
+	if OS.has_feature("web"):
+		window=JavaScriptBridge.get_interface("window")
+		if window and window.snowReport:
+			listener=JavaScriptBridge.create_callback(on_action)
+			window.snowBind(listener)
+
+func is_reading()->bool:
+	return listener!=null and window!=null and window.snowReading==true
+
+func on_action(args:Array):
+	if args.size()!=1 or typeof(args[0])!=TYPE_STRING: return
+	var id:String=args[0]
+	if id=="suspend":
+		game.focus_lost()
+		return
+	if id=="panorama" and game.overlay:
+		game.overlay=false
+		game.hud.queue_redraw()
+		return
+	if not game.hud.controls.has(id) or game.overlay: return
+	if id in ["walk_left","walk_right"]: return
+	if id=="brake":
+		text_brake=not text_brake
+		if text_brake: game.presses[-2]="brake"
+		else: game.presses.erase(-2)
+	elif id=="drive":
+		text_brake=false
+		game.presses.erase(-2)
+	game.activate(id)
+
+func action_text(id:String,hud)->String:
+	var b:Words=game.book
+	var t:Trip=game.trip
+	match id:
+		"pause": return b.tr2("Pozastaviť","Pause")
+		"person","nora": return b.tr2("Osloviť","Talk to")+" "+Words.CAST[t.leg]
+		"stamp": return b.tr2("Pečiatka","Stamp")
+		"door": return b.tr2("Nastúpiť do kabíny","Board the cab")
+		"choice0","choice1":
+			var index:=int(id=="choice1")
+			return b.order(t.leg,index)+". "+b.mission(t.leg,index)
+		"camera": return b.tr2("Ďalšia kamera","Next camera")
+		"drive": return b.tr2("Vypnúť ťah","Coast") if game.action_latch else b.tr2("Zapnúť ťah","Apply power")
+		"brake": return b.tr2("Povoliť brzdu","Release brake") if text_brake else b.tr2("Zabrzdiť","Apply brake")
+		"bell": return b.tr2("Zazvoniť","Ring bell")
+		"language": return "Slovenčina" if b.english else "English"
+		"panorama": return b.tr2("Zobraziť ovládanie","Show controls")
+	return str(hud.labels.get(id,"")).strip_edges()
+
+func headline(screen:String)->String:
+	var t:Trip=game.trip
+	var b:Words=game.book
+	var stop:String=Words.STOPS[t.leg]
+	match screen:
+		"title": return b.tr2("Linka 47","Snowline 47")
+		"help": return b.tr2("Ako hrať","How to play")+"  %d / 4"%(game.how+1)
+		"settings": return b.tr2("Nastavenia","Settings")
+		"pause": return b.tr2("Prestávka","Paused")
+		"credits": return b.tr2("O hre","Credits")
+		"platform": return stop
+		"talk": return Words.CAST[t.leg]+" · "+b.role(t.leg)
+		"stamp": return stop+" · "+b.tr2("Pečiatky","Stamps")+"  %d / 5"%t.stamps()
+		"cab","moving": return stop+" → "+Words.STOPS[t.leg+1]
+		"arrival": return stop+"  +%d"%t.results.back().points
+		"finish": return b.ending(t.finale(),0)
+		"panorama": return b.tr2("Výhľad","Panorama")
+	return b.tr2("Potvrdenie","Confirm")
+
+func detail(screen:String,hud)->String:
+	var t:Trip=game.trip
+	var b:Words=game.book
+	var lines:PackedStringArray=[]
+	match screen:
+		"title":
+			return b.tr2("Posledný spoj na hvezdáreň.","Last tram to the observatory.")
+		"platform":
+			if t.leg==4: return b.tr2("Rozhodni, kam pošleme prvý lúč.","Decide where to point the first light.")
+			if t.route_open: return b.tr2("Sľub prijatý. Nastúp do kabíny.","Promise made. Board the tram.")
+			return b.tr2("Najprv oslov cestujúceho. Môžeš si vziať aj pečiatku.","Speak to the passenger. You can also collect a stamp.")
+		"moving","cab":
+			lines.append(b.mission(t.leg,t.decisions[t.leg]))
+			if screen=="moving":
+				lines.append(b.tr2("Listy","Mail")+"  %d / 2."%t.rung())
+				lines.append(b.tr2("Asistent brzdí automaticky.","Assist brakes automatically.") if t.assisted else b.tr2("Brzdi ručne.","Brake manually."))
+				return " ".join(lines)
+		"arrival":
+			var r:Dictionary=t.results.back()
+			lines.append(b.tr2("Sľub splnený.","Promise kept.") if r.done else b.tr2("Nesplnený sľub.","Promise missed."))
+			lines.append(b.tr2("Pohodlie %d %%. Presnosť %d %%. Listy %d z 2.","Comfort %d %%. Accuracy %d %%. Letters %d of 2.")%[r.smooth,r.precision,r.marks])
+		"finish":
+			lines.append(b.tr2("%d bodov. Sľuby %d zo 4. Pečiatky %d z 5.","%d points. Promises %d of 4. Stamps %d of 5.")%[t.score,t.promises(),t.stamps()])
+	lines.append_array(hud.paragraphs)
+	return " ".join(lines)
+
+func sync(hud):
+	if not listener: return
+	var t:Trip=game.trip
+	var b:Words=game.book
+	var screen:String=game.panel if game.panel else SCREENS[t.mode]
+	if game.overlay: screen="panorama"
+	text_brake=game.presses.has(-2)
+	var cue:=""
+	if screen=="moving":
+		if absf(t.bell_distance())<=t.bell_range(): cue=b.tr2("Zazvoň teraz.","Ring now.")
+		elif not t.assisted and t.left()<t.stop_distance()+9.: cue=b.tr2("Brzdi teraz.","Brake now.")
+		elif t.bell_distance()<t.bell_range()+38.: cue=b.tr2("Blíži sa schránka.","Post box ahead.")
+	if not cue and game.notice_age>0: cue=game.notice
+	var signature:=[screen,game.state,b.english,t.assisted,game.eco,game.calm,game.audio.music,
+		game.audio.muted,game.saved,game.camera,game.action_latch,text_brake,t.bells,t.stamp_mask,
+		t.end_choice,t.nearby() if screen=="platform" else 0,cue]
+	if signature==last_signature: return
+	last_signature=signature
+	var actions:=[]
+	var ids:Array=hud.controls.keys() if not game.overlay else ["panorama"]
+	for id in ids:
+		if id in ["walk_right","walk_left","nora"]: continue
+		if screen=="platform" and (id=="action" or (id=="door" and not t.route_open)): continue
+		var label:=action_text(id,hud)
+		if label: actions.append([id,label])
+	var info:={"screen":screen,"lang":"en" if b.english else "sk","title":headline(screen),"text":detail(screen,hud),
+		"leg":t.leg,"actions":actions,"saved":game.saved,"power":game.action_latch,"assisted":t.assisted,
+		"view":game.camera,"cue":cue,"stamps":t.stamps(),"mail":t.rung(),"muted":game.audio.muted}
+	window.snowReport(JSON.stringify(info))

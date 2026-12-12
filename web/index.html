@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="sk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#142338" />
+    <meta
+      name="description"
+      content="A winter rail journey in Godot 4.7.2. Play the last tram to the observatory."
+    />
+    <title>Snowline 47 · Linka 47</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="license" href="THIRD-PARTY.txt" />
+    <link rel="stylesheet" href="shell.css" />
+  </head>
+  <body>
+    <main id="app">
+      <h1 id="readTitle" class="sr" hidden>Linka 47</h1>
+      <canvas
+        id="canvas"
+        tabindex="0"
+        aria-label="Linka 47"
+        aria-describedby="keys"
+        aria-keyshortcuts="F2"
+      ></canvas>
+      <p id="keys" class="sr">Tab presunie kurzor z hry. F2 otvorí textové ovládanie.</p>
+      <button id="readButton" type="button" aria-controls="textBox" aria-expanded="false" hidden>
+        Textové ovládanie (F2)
+      </button>
+      <section id="textBox" aria-labelledby="current" hidden>
+        <div id="reading" aria-live="polite" aria-atomic="true">
+          <h2 tabindex="-1" id="current"></h2>
+          <p id="summary"></p>
+        </div>
+        <div role="group" id="actions"></div>
+        <button type="button" id="closePanel">Späť do hry (Esc)</button>
+      </section>
+      <div id="cue" role="status" aria-live="assertive" aria-atomic="true"></div>
+      <div id="cover">
+        <div id="board">
+          <h1 id="gameName">Linka <span>47</span></h1>
+          <p id="subtitle">Posledný spoj na hvezdáreň</p>
+          <div class="rail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <p role="status" id="status">Pripravujem trať…</p>
+          <progress value="0" max="1" id="meter" aria-labelledby="status"></progress>
+          <button type="button" id="retry" hidden>Skúsiť znova</button>
+          <a
+            id="windows"
+            hidden
+            href="https://github.com/Ivan-Beneda/snowline-47/releases/latest"
+            rel="noopener noreferrer"
+            target="_blank"
+            >Windows x64</a
+          >
+        </div>
+      </div>
+      <noscript>Na spustenie hry potrebuješ JavaScript a WebGL 2.</noscript>
+    </main>
+    <script defer src="player.js"></script>
+  </body>
+</html>
