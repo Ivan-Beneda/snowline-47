@@ -1,5 +1,6 @@
 extends Node
 
+const Line=preload("res://line.gd")
 const SOURCES:={
 	&"music":preload("res://sound/last_train.ogg"),
 	&"wind":preload("res://sound/breeze.wav"),
@@ -18,7 +19,7 @@ var voices:={}
 var active:=false
 var muted:=false
 var music:=true
-var old_joint:=-1
+var old_joint:Array[int]=[0,0,0,0]
 var old_boot:=-1
 var mile:=-1
 
@@ -63,29 +64,31 @@ func cue(part:StringName,db:float=-10.,pitch:float=1.0):
 	if not active: return
 	var p:AudioStreamPlayer=voices[part]
 	p.pitch_scale=pitch
-	p.volume_db=db
+	# Leave headroom for two legitimate chimes in the same signal window.
+	p.volume_db=db-2.8
 	p.play()
 
 func _fade(part:StringName,db:float,rate:float):
 	var p:AudioStreamPlayer=voices[part]
 	p.volume_db=move_toward(p.volume_db,db,rate)
 
-func mix(dt:float,speed:float,distance:float,steps:float,paused:bool,inside:bool,bridge:bool):
+func mix(dt:float,speed:float,distance:float,steps:float,paused:bool,inside:bool,bridge:bool,powering:=true):
 	if not active: return
 	var pace:=clampf(speed/17.,0,1)
 	var adjust:=-14.0 if paused else 0.0
 	_fade(&"wind",adjust-29+pace*3.0-(6. if inside else 0.),dt*45)
 	_fade(&"music",adjust-(14.5 if pace>.25 else 11.),dt*24)
-	_fade(&"motor",adjust+lerpf(-51.,-17.,smoothstep(.0,.57,pace)),dt*61)
+	_fade(&"motor",adjust+lerpf(-51.,-17. if powering else -22.,smoothstep(.0,.57,pace)),dt*61)
 	voices[&"motor"].pitch_scale=.532+pace*.981
-	var joint:=floori(distance/7.11)
+	for axle in 4:
+		var joint:=floori(Line.contact(distance,axle)/Line.JOINT_SPAN)
+		if not paused and joint!=old_joint[axle] and speed>.91:
+			var energy:=-30.+pace*5.+(4.5 if bridge else 0.)-(1.4 if axle%2 else 0.)
+			cue(&"wood",energy,(.742 if bridge else 1.)+pace*.144)
+		old_joint[axle]=joint
 	var foot:=floori(steps/.674)
-	if not paused:
-		if joint!=old_joint and speed>.91:
-			cue(&"wood",-24.+pace*5.+(4.5 if bridge else 0.),(.742 if bridge else 1.)+pace*.144)
-		if foot!=old_boot and old_boot>=0:
-			cue(&"step",-15.,1.02 if foot%2==0 else .914)
-	old_joint=joint
+	if not paused and foot!=old_boot and old_boot>=0:
+		cue(&"step",-15.,1.02 if foot%2==0 else .914)
 	old_boot=foot
 
 func _exit_tree():

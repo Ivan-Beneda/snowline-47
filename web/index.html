@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#142338" />
     <meta
       name="description"
-      content="A winter rail journey in Godot 4.7.2. Play the last tram to the observatory."
+      content="Vezmi poslednú električku na hvezdáreň a na spiatočnej ceste za svitania rozsvieť štyri stanice."
     />
     <title>Snowline 47 · Linka 47</title>
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
@@ -41,7 +41,13 @@
           <h1 id="gameName">Linka <span>47</span></h1>
           <p id="subtitle">Posledný spoj na hvezdáreň</p>
           <div class="rail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-          <p role="status" id="status">Pripravujem trať…</p>
+          <div class="route" aria-hidden="true">
+            <span>Dolinky</span><span id="stopCount">5 zastávok</span><span>Hvezdáreň</span>
+          </div>
+          <div class="load">
+            <p role="status" id="status">Pripravujem trať…</p>
+            <span id="percent" aria-hidden="true">0 %</span>
+          </div>
           <progress value="0" max="1" id="meter" aria-labelledby="status"></progress>
           <button type="button" id="retry" hidden>Skúsiť znova</button>
           <a

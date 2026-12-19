@@ -8,6 +8,12 @@ const SPEEDS := [52,58,50,62]
 const BELLS := [[89.0,250.0], [480.0,701.0], [880.0,1128.0], [1394.0,1638.0]]
 const TURNOUT := [82.0, -20.0, 68.0, -87.0]
 const GAUGE := 1.45
+const JOINT_SPAN:=12
+# Local positions of the four axles in art/railcar/line47.py.
+const AXLES:=[4.295,2.545,-2.545,-4.295]
+
+static func contact(d:float,id:int) -> float:
+	return d+AXLES[id]/slope_length(d)
 
 static func x(d:float) -> float:
 	return 33.0 * sin(d / 116.0 + 1.7) + 10.0 * sin(d / 50.0 + 0.39) - 23.0

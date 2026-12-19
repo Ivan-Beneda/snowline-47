@@ -7,7 +7,7 @@ func lineup(x:float,y:float,length:float,selected:float):
 		var px:=x+length*i*.25
 		dot(px,y,7,INK)
 		ring(px,y,6.35,GOLD if i<=selected else SKY)
-		dot(px,y,3.8,GOLD if t.collected(i) else INK)
+		dot(px,y,3.8,GOLD if t.collected(t.station(i)) else INK)
 	var float_x:=x+length*selected*.25
 	ring(float_x,y,11.1,PAPER,2)
 
@@ -34,7 +34,11 @@ func flag(world_position:Vector3,colour:Color,kind:int):
 	else: chevron(px,py,6,shade,at.x>px)
 	if is_equal_approx(px,at.x):
 		match kind:
-			1: ink("!",px,py-1,27,shade,19,0)
+			1:
+				plinth(R(px-10,py-7,20,13),shade,3)
+				var tail:=PackedVector2Array([Vector2(px-5,py+4),Vector2(px-5,py+10),Vector2(px+1,py+4)])
+				draw_colored_polygon(tail,shade)
+				for k in [-1,0,1]: dot(px+5*k,py-.42,1.44,colour)
 			2: asterisk(px,py,10,shade)
 			3: ink("47",px,py-.4,22,shade,26,0)
 
@@ -47,15 +51,16 @@ func platform():
 	if not slim:
 		badge("47",x+10,y+8,(ht-16)/.895)
 	var a:=x+(14. if slim else 77.)
-	var title:String=Words.STOPS[t.leg].to_upper()
+	var title:String=Words.STOPS[t.stop_id()].to_upper()
 	var count:="%d / 5"%(t.leg+1)
+	if t.homeward: count=tr2("SVETLÁ","LIGHTS")+"  %d/4"%t.promises()
 	var right:=x+bar
 	ink(title,a,y+ht*.5-1,30 if slim else 34,PAPER,bar*.54 if slim else bar*.33)
 	if not slim:
 		lineup(a+bar*.344,y+ht*.5,bar*.253,t.leg)
-		ink(tr2("PEČIATKY","STAMPS")+"    %d / 5"%t.stamps(),right-20,y+ht*.5,22,GOLD,bar*.245,1)
+		ink((tr2("SVETLÁ","LIGHTS")+"    %d / 4"%t.promises()) if t.homeward else tr2("PEČIATKY","STAMPS")+"    %d / 5"%t.stamps(),right-20,y+ht*.5,22,GOLD,bar*.245,1)
 	else:
-		ink(count,right-16,y+ht*.5,22,GOLD,bar*.29,1,1)
+		ink(count,right-11,y+ht*.5,21,GOLD,bar*.36,1,1)
 	button("pause",R(w-margin-58,y,58,ht),"II",0,28)
 	var after:=h-margin
 	var hw:=50. if short else 58.
@@ -65,18 +70,18 @@ func platform():
 	var base:=after-hw
 	var chosen:=t.nearby()
 	var selected:=t.current_target
-	var stamped:=t.collected(t.leg)
+	var stamped:=t.collected(t.stop_id())
 	var t0:=tr2("PEČIATKA","STAMP")
 	if stamped: t0=tr2("ALBUM","ALBUM")
 	var boarding:=tr2("KABÍNA","CAB")
-	if t.leg==4: boarding=tr2("MAJÁK","BEACON")
+	if t.leg==4: boarding=tr2("LAMPÁŠ","LANTERN") if t.homeward else tr2("MAJÁK","BEACON")
 	var prefix:="" if slim else "2   "
 	button("stamp",R(left,base,mid,hw),prefix+t0,4 if selected==Trip.Place.STAMP else 3 if stamped else 0)
 	if t.leg<4:
 		button("door",R(left+mid+8,base,mid,hw),("" if slim else "3   ")+boarding,4 if selected==Trip.Place.DOORS else 1 if t.route_open else 5)
 	else:
 		button("person",R(left+mid+8,base,mid,hw),boarding,1)
-	var name:String=Words.CAST[t.leg].to_upper()
+	var name:String=copy.cast(t.leg).to_upper()
 	button("person" if t.leg<4 else "nora",R(left+(mid+8)*2,base,mid,hw),("" if slim else "1   ")+name,4 if selected==Trip.Place.PASSENGER else 1 if not t.route_open and t.leg<4 else 0)
 	var act:=tr2("PRÍSŤ BLIŽŠIE","WALK CLOSER")
 	match chosen:
@@ -93,7 +98,7 @@ func platform():
 		chevron(xx+box+35,base-36,10,GOLD,true)
 	var msg:String=tr2("Oslov cestujúceho","Talk to the passenger")+"   /   "+name
 	if t.route_open: msg=tr2("Nastúp do kabíny","Board the tram")
-	if t.leg==4: msg=tr2("Rozhodni o svetle majáka","Aim the beacon")
+	if t.leg==4: msg=tr2("Kam patrí Jarov lampáš?","Where should the lantern go?") if t.homeward else tr2("Rozhodni o svetle majáka","Aim the beacon")
 	if game.notice_age>0: msg=game.notice
 	if not short or game.notice_age>0:
 		hint_line(msg,y+ht+30,w-2*margin,1 if game.notice_age>0 else 0)
@@ -123,7 +128,7 @@ func conversation():
 	var narrow:=w<864
 	var wide:=minf(1035.,w-2*margin)
 	var tall:=minf(h-2*margin,319. if not narrow else 453.)
-	if short: tall=clampf(tall,300,h-2*margin)
+	if short and not narrow: tall=clampf(h*.574,242.,313.)
 	var left:=(w-wide)*.5
 	var right:=left+wide
 	var top:=h-margin-tall
@@ -140,12 +145,12 @@ func conversation():
 	var name_y:=top+(53. if narrow else 46.)
 	var name_x:=start+(.0 if not narrow else 83.)
 	if not narrow:
-		portrait(i,ready,top+tall-14,left+wide*.122,wide*.233)
+		portrait(t.stop_id(),ready,top+tall-14,left+wide*.122,wide*.233)
 		tick(start-10,top+18,start-10,p.end.y-18,LINE,2)
 	else:
-		portrait(i,ready,top+91,start+36,80)
+		portrait(t.stop_id(),ready,top+91,start+36,80)
 		tick(start,top+91,start+73,top+91,INK,2)
-	ink(Words.CAST[i].to_upper(),name_x,name_y-13,32,RED,right-name_x-92)
+	ink(copy.cast(i).to_upper(),name_x,name_y-13,32,RED,right-name_x-92)
 	ink(copy.role(i),name_x,name_y+14,21,LEAF,right-name_x-81,-1,1)
 	button("back",R(right-85,top+19,66,47),tr2("SPÄŤ","BACK"),0,18)
 	var base:=p.end.y-19

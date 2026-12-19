@@ -103,7 +103,76 @@ const FINALES:=[
 		"A green ribbon unfolds overhead. You can read every stamp on the ticket in its light. By morning the whole valley will know."]
 	]
 ]
+# A second service, played downhill. The new requests keep the original
+# passengers and the first beam selected at the observatory.
+const BEAM:=[
+	["Lúč dobehol až k Jarovi. Svetlá po ceste ale slabnú. Nabijeme batériu pre mólo alebo dáme znamenie prievozníkovi?",
+	"The beam reached Jaro, but the lights are fading. Charge the pier battery, or signal the ferryman?"],
+	["Kým sme sledovali oblohu, mólo sa ponorilo do tmy. Nabijeme batériu alebo dáme znamenie prievozníkovi?",
+	"While we watched the sky the pier went dark. Charge the pier battery, or signal the ferryman?"]
+]
+const VOICES_DOWN:=[
+	[],
+	["Na jazere už vidím čln. V Podhodinách čaká Milan s novým ciferníkom. Odvezieme mu prúd alebo zvoláme hodinárov?",
+	"I can see a boat on the lake. Milan has a new clock face in Podhodiny. Bring him power or call the clockmakers?"],
+	["Ela triedi poštu pri sviečke. Odnesieš jej batériu do lampy? Alebo skús zobudiť tých dvoch s lampášmi.",
+	"Ela sorts the mail by candlelight. Take her a lamp battery? Or try waking the two keepers with lanterns."],
+	["Tento list je pre Jara. Je v ňom lístok domov. Rozsvietiš mu cestu z nástupišťa alebo zavoláš nočnú hliadku?",
+	"It's a letter for Jaro, with a ticket home. Light his way off the platform or call the night watch?"],
+	["Lístok domov. Konečne môžem odložiť lampáš. Kde ho necháme? Pri hodinách na stanici alebo na námestí?",
+	"A ticket home. At last I can put my lantern down. Shall we leave it by the station clock or in the square?"]
+]
+const LOADS:=[
+	[["Svetlo na móle","Pier light"],["Prievozník","Ferryman"]],
+	[["Ciferník","Clock face"],["Hodinári","Clockmakers"]],
+	[["Elina lampa","Ela’s lamp"],["Dva lampáše","Two lanterns"]],
+	[["List pre Jara","Jaro’s letter"],["Nočná hliadka","Night watch"]],
+	[["Pri hodinách","By the clock"],["Na námestí","In the square"]]
+]
+const RESPONSES_DOWN:=[
+	[
+		["Vidíš odraz na hladine? Čln už mieri k mólu.","See the reflection? The boat is heading for the pier."],
+		["Z druhého brehu odpovedá zvonček. Počul nás.","A bell across the lake. He heard us."]
+	],
+	[
+		["Čísla vidno aj z najvyššieho mosta.","You can read the dial from the highest bridge."],
+		["Celá dielňa je na nohách. Počuješ tie kladivká?","The whole workshop is up. Hear those hammers?"]
+	],
+	[
+		["V obálke vidím proti svetlu ešte jeden lístok.","I can see a second ticket through the envelope."],
+		["Dve svetlá na priedomí. Poštu dnes doručíme včas.","Two lights on the porch. The mail will be on time."]
+	],
+	[
+		["Jaro číta list pod novou lampou. Usmieva sa.","Jaro is reading under the new lamp. He’s smiling."],
+		["Hliadka preberá službu od Jara. Môže ísť domov.","The watch has taken over. Jaro can go home."]
+	]
+]
+const LATE_DOWN:=[
+	["Prievozník počká s člnom do rána.","The ferryman will wait till morning."],
+	["Milan zatiaľ zavesí na vežu vreckové hodinky.","Milan hangs a pocket watch on the tower for now."],
+	["Ela dočíta adresy pri okne. Už sa brieždi.","Ela reads by the window. It’s nearly light."],
+	["Jaro si na lístok posvieti vlastným lampášom.","Jaro reads the ticket by his own lantern."]
+]
+const FINALES_DOWN:=[
+	[["Prvá ranná","First service"],
+	["Lampáš pod hodinami ešte svieti. Jaro ti podáva druhý lístok. Rannú zmenu dnes vezme niekto iný.",
+	"The lantern still glows by the clock. Jaro hands you the other ticket. Someone else can take the morning shift."]],
+	[["Dve stopy","Two tracks"],
+	["Na námestí praská sneh. Od jediného lampáša vedú domov dve stopy. Jedna je Jarova.",
+	"Snow creaks in the square. Two tracks lead home from a single lantern. One is Jaro’s."]],
+	[["Bez budíka","A morning off"],
+	["Za oknami sa zažali svetlá skôr, než odbila šiesta. Jaro odkladá píšťalku. Prvý raz ho domov odvezie jeho vlastný spoj.",
+	"Windows light up before the clock strikes six. Jaro puts away his whistle. For the first time his own tram will take him home."]],
+	[["Teplé ruky","Warm hands"],
+	["Na námestí stoja Milan, Ela aj Nora s hrnčekmi čaju. Jaro zavesí lampáš nad stôl. Konečne má obe ruky voľné.",
+	"Milan, Ela and Nora are in the square with mugs of tea. Jaro hangs the lantern above the table. Both hands are finally free."]]
+]
 var english:=false
+var homeward:=false
+var beam:=0
+
+func cast(i:int)->String: return CAST[4-i if homeward else i]
+func mail()->String: return tr2("Signály","Signals") if homeward else tr2("Listy","Mail")
 
 func pick(pair:Array)->String:
 	return str(pair[int(english)])
@@ -111,9 +180,20 @@ func pick(pair:Array)->String:
 func tr2(sk:String,en:String)->String:
 	return en if english else sk
 
-func role(i:int)->String: return pick(ROLES[i])
-func words(i:int)->String: return pick(VOICES[i])
-func order(i:int,j:int)->String: return pick(NAMES[i][j])
-func mission(i:int,j:int)->String: return pick(QUESTS[i][j])
-func result(i:int,j:int,ok:bool)->String: return pick(RESPONSES[i][j] if ok else LATE[i])
-func ending(i:int,j:int)->String: return pick(FINALES[i][j])
+func role(i:int)->String: return pick(ROLES[4-i if homeward else i])
+func words(i:int)->String:
+	if not homeward: return pick(VOICES[i])
+	return pick(BEAM[beam] if i==0 else VOICES_DOWN[i])
+func order(i:int,j:int)->String: return pick(LOADS[i][j] if homeward else NAMES[i][j])
+func mission(i:int,j:int)->String:
+	if not homeward: return pick(QUESTS[i][j])
+	if i==4:
+		if j==0: return tr2("Nech cestujúci vidia na hodiny.","Light the clock for travellers.")
+		return tr2("Stretneme sa pri lampáši.","Meet by the lantern.")
+	if j==0: return tr2("80 % mosta bez ťahu. Zastav v pásme.","Coast 80% of bridge. Stop in zone.")
+	var code:Array=preload("res://trip.gd").CODES[i]
+	return tr2("Zazvoň %d× a %d×. Zastav v pásme.","Ring %d× then %d×. Stop in zone.")%code
+func result(i:int,j:int,ok:bool)->String:
+	if homeward: return pick(RESPONSES_DOWN[i][j] if ok else LATE_DOWN[i])
+	return pick(RESPONSES[i][j] if ok else LATE[i])
+func ending(i:int,j:int)->String: return pick(FINALES_DOWN[i][j] if homeward else FINALES[i][j])

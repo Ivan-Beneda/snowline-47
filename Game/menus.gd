@@ -108,8 +108,20 @@ func help():
 		[tr2("Ovládanie","Controls"),
 			tr2("Pohyb A a D. Výber E alebo Enter. V rozhovore zvoľ 1 či 2. C mení kameru. P pozastaví hru. M stíši zvuk.",
 			"Move with A and D. Choose with E or Enter. In dialogue press 1 or 2. C changes camera. P pauses and M toggles sound."),
-			tr2("Ovládač používa smerový kríž, A na výber, B späť a X na zvonček. Postup sa ukladá na stanici.","Gamepad uses D-pad, A for select, B for back and X for the bell. The game saves at stations.")]
+			tr2("Na vrchole spustíš návrat cez R. Ovládač používa kríž, A na výber, B späť, X na zvonček a LB na návrat.",
+				"Press R at the summit to return. Gamepad uses D-pad, A to select, B to go back, X to ring and LB for the return.")]
 	]
+	if t.homeward:
+		tips[0]=[tr2("Svetlá doliny","Valley lights"),
+			tr2("Pre každú stanicu získaj svetlo. Vezmi batériu alebo pošli signály. Vždy zastav v pásme. Na dva ďalšie závery stačia tri svetlá.",
+				"Restore light to each station. Take a battery or send signals, then stop in the zone. Three lights unlock two more endings."),
+			tr2("Ukladá sa len cesta hore. Ak skončíš skôr, cez Pokračovať a R sa vrátiš na hvezdáreň.",
+				"Only the climb stays saved. If you leave early, choose Continue and R to ride from the summit again.")]
+		tips[2]=[tr2("Batéria a signály","Battery and signals"),
+			tr2("T vypína a zapína ťah. Bez ťahu prejdi 80 % mosta. Ukazovateľ na trati znázorňuje most aj obe značky.",
+				"T toggles power. Coast for 80% of the bridge. The strip shows the span and both markers ahead."),
+			tr2("Počet zvončekov udáva počet zazvonení pri značke. Pri dvoch nechaj medzi stlačeniami malú medzeru.",
+				"Ring once or twice at each marker, as shown by the bell icons. Leave a small gap between taps.")]
 	var set_now:Array=tips[game.how]
 	var x:=a.position.x
 	var y:=a.position.y
@@ -138,6 +150,7 @@ func menu_sheet():
 		var a:=modal(491,312,tr2("Pred odchodom","Before you leave"))
 		var message:=tr2("Nová hra nahradí uloženú cestu. Môžeme vyraziť z Doliniek?", "A new game replaces the saved journey. Start again from Dolinky?")
 		if leave: message=tr2("Cesta sa obnoví od poslednej stanice. Vrátiť sa do ponuky?", "You can resume at the last station. Return to the title screen?")
+		if leave and t.homeward: message=tr2("Cesta hore ostane uložená. Návrat pôjdeš od hvezdárne. Odísť?", "The climb stays saved. The return will start again at the observatory. Leave?")
 		if restart: message=tr2("Zopakovať úsek od odchodu zo stanice? Sľub zostane rovnaký.", "Restart this section from the last station? Your promise stays the same.")
 		paragraph(message,R(a.position.x,a.position.y,a.size.x,a.size.y-59),20)
 		button("back",R(a.position.x,a.end.y-51,a.size.x*.5-5,51),tr2("SPÄŤ","BACK"),0)
@@ -157,7 +170,7 @@ func menu_sheet():
 	if paused:
 		buttons=[["back",tr2("POKRAČOVAŤ","RESUME"),1],["help",tr2("AKO HRAŤ","HOW TO PLAY")],["settings",tr2("NASTAVENIA","SETTINGS")]]
 		if t.mode==Trip.Mode.MOVING: buttons.append(["restart",tr2("ZOPAKOVAŤ ÚSEK","RESTART SECTION")])
-		buttons.append(["leave" if t.mode==Trip.Mode.MOVING else "title",tr2("ÚVODNÁ PONUKA","TITLE SCREEN")])
+		buttons.append(["leave" if t.mode==Trip.Mode.MOVING or t.homeward else "title",tr2("ÚVODNÁ PONUKA","TITLE SCREEN")])
 	elif setting:
 		var on:=tr2("ZAP.","ON")
 		var off:=tr2("VYP.","OFF")

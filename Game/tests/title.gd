@@ -48,6 +48,5 @@ func sequence():
 	game.activate("replace")
 	await grab("replace",3)
 	print("Layout findings ",game.hud.violations)
-	game.audio.mute(true)
-	for i in 12: await process_frame
-	quit()
+	await game.drain_audio()
+	quit(3 if not game.hud.violations.is_empty() else 0)

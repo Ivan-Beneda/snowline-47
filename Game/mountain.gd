@@ -2,6 +2,8 @@ extends RefCounted
 
 const Line=preload("res://line.gd")
 const Shape=preload("res://surface.gd")
+const Depot=preload("res://depot.gd")
+var depots:Array[Depot]=[]
 const SPAN:=100
 const SNOW:=Color("c4d2ec")
 const SLEEPER:=Color("634944")
@@ -102,6 +104,12 @@ func _rails(q,l,d:int):
 			var r:=float(side)
 			q.block(origin+f*Vector3(r*Line.GAUGE*.5,-.076,0),f,Vector3(.126,.15,length+.024),STEEL,false)
 			q.block(origin+f*Vector3(r*Line.GAUGE*.5,-.004,0),f,Vector3(.095,.012,length+.035),Color("c4d2da"),false)
+			if i%Line.JOINT_SPAN==0:
+				# A dark steel fishplate and two bolt heads at each audible joint.
+				var at:=Line.point(i,r*(Line.GAUGE*.5+.069),-.088)
+				q.block(at,f,Vector3(.059,.127,.582),POST)
+				for k in [-1,1]:
+					q.block(at+f*Vector3(.034*r,0,.194*k),f,Vector3(.057,.066,.059),STEEL)
 			if on_bridge:
 				q.block(origin+f*Vector3(r*1.065,-.076,0),f,Vector3(.069,.15,length+.028),POST,false)
 				q.block(origin+f*Vector3(r*1.86,.52,0),f,Vector3(.103,.109,length+.044),STEEL)
@@ -191,7 +199,7 @@ func _grove(root:Node3D,origin:int):
 		draw.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(draw)
 
-func _build(home:Node3D,model:PackedScene,s:float,x:float,local_y:=0.0,scale_factor:=1.0):
+func _build(home:Node3D,model:PackedScene,s:float,x:float,local_y:=0.0,scale_factor:=1.0)->Node3D:
 	var item:=model.instantiate() as Node3D
 	var aim:=Line.frame(s,false)*Basis(Vector3.UP,-PI/2 if x>0 else PI/2)
 	item.transform=Transform3D(aim.scaled(Vector3.ONE*scale_factor),Line.point(s,x,local_y))
@@ -234,7 +242,12 @@ func _station(root:Node3D,q,l,n:int):
 		q.block(c+b*Vector3(.16,.605,k*2-12),b,Vector3(2.94,.014,.026),Color("8da5b3"))
 	var model:PackedScene=[STATION,HUT,CLOCK,HUT,DOME][n]
 	var build_x:=9.16 if n!=1 and n!=3 else 7.16
-	_build(root,model,s,build_x,.552)
+	var building:=_build(root,model,s,build_x,.552)
+	var yard:=Depot.new()
+	root.add_child(yard)
+	yard.transform=Transform3D(b,p)
+	yard.furnish(n,STOP_LABELS[n],building,signs,weather,shade,lights)
+	depots.append(yard)
 	for k in [-1,1]:
 		for u in 3:
 			var at:=s+float(k)*(21.0+12.43*u)
@@ -284,6 +297,15 @@ func _mileposts(root:Node3D,q,l,d:int):
 					q.block(centre,b,Vector3(.509-.09*m,.182,.098),Color("57382f"))
 				weather.lamp(root,foot+b*Vector3(0,2.464,.196),2.43,Color("ffb241e6"))
 				l.block(foot+b*Vector3(0,2.454,.117),b,Vector3(.134,.122,.113),Color("fff1b7"))
+				# The reverse face is a bell in a green enamel frame. Give the
+				# descending driver a visible mark even with effects turned down.
+				var back:=foot+b*Vector3(0,2.881,-.118)
+				q.block(back,b,Vector3(.717,.886,.029),Color("1b574f"))
+				var crown:=back+b*Vector3(0,.142,-.039)
+				l.taper(crown-b.y*.307,crown,.232,.124,LIT,8)
+				l.taper(crown-b.y*.362,crown-b.y*.303,.061,.061,LIT,6)
+				l.block(crown+b.y*.045,b,Vector3(.07,.091,.106),LIT)
+				weather.lamp(root,back+b*Vector3(0,.0,-.254),2.52,Color("55e6c6bf"),.38)
 				if Line.bridge(s)>=0: q.beam(foot,Line.point(s,1.71*k,-.48),.187,.242,POST)
 
 func chunk(k:int)->void:

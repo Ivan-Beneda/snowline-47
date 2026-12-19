@@ -10,13 +10,23 @@ Na hvezdárni zhasol maják. Posledná električka ide hore a v každej stanici 
 
 Na telefóne stačí ťuknúť na meno, zvolenú odpoveď, kabínu a tlačidlá **Vyraziť** a **Ťah**. Ak okno na výšku nevyhovuje, otoč telefón počas jazdy. Rozhranie sa prispôsobí bez prerušenia cesty.
 
+## Svetlá doliny
+
+Po rozsvietení majáka stlač **R**. Na spiatočnej ceste si vyber, či budeš cez most šetriť prúd pre ďalšiu stanicu, alebo pri oboch značkách zazvoníš dohodnutý signál. Tri rozsvietené stanice zmenia záver. V Dolinkách čaká Jaro na posledný list.
+
+Cestu späť odohráš na jedno posedenie. Ak ju prerušíš, cez **Pokračovať** a **R** môžeš znova vyraziť od hvezdárne. Pôvodný lístok a koniec príbehu ostanú uložené. [Pravidlá, ovládanie a podklady](docs/valley-lights.md)
+
+![Návrat do Doliniek za svitania. Snímka zo záveru spiatočnej jazdy.](docs/dawn.webp)
+
 ## Last tram to the observatory
 
 [Play in English](https://ivan-beneda.vezen.chatgpt.site/play/snowline-47/?lang=en) · [Project page](https://ivan-beneda.vezen.chatgpt.site/?p=snowline-47&lang=en) · [Film captions](docs/film.en.vtt) · [How it works](docs/design.md) · [Build and verification](docs/build.md)
 
-A small, complete 3D railway adventure with five stations, four passengers, eight delivery windows and four endings. Walk on each platform, collect stamps and choose a promise. The first decision changes your tram. Further promises affect stopping accuracy, comfort and bell timing. At the summit you choose the direction of the first beam.
+The climb has five stations, four passengers, eight delivery windows and four endings. Walk on each platform, collect stamps and choose a promise. The first decision changes your tram. Further promises affect stopping accuracy, comfort and bell timing. At the summit you choose the direction of the first beam.
 
-A run with driving assistance and continuous power takes about 165–167 seconds of driving. The conversations and platform visits are untimed. To see the other pair of endings, keep at least three promises and collect at least three stamps.
+The test driver covered the climb in 165–167 seconds with assistance and continuous power. The conversations and platform visits are untimed. To see the other pair of endings, keep at least three promises and collect at least three stamps.
+
+**New in 1.1.0** · At the summit, press **R** for [Valley lights](docs/valley-lights.md). Keep your equipment from the climb. Coast across at least 80% of a bridge to charge a battery, or ring the correct signal at each marker. Stop in the zone to light the next station. Four more endings depend on the journey down and your conversation with Jaro.
 
 | Context | Controls |
 | --- | --- |
@@ -24,6 +34,7 @@ A run with driving assistance and continuous power takes about 165–167 seconds
 | Conversation | Choose 1 or 2, or select a printed ticket. |
 | Driver’s cab | Set assistance for the next leg. Enter departs. |
 | Driving | Hold W or Up for power and S or Down for braking. T latches power. Space rings the bell. |
+| Return service | R or the left shoulder button starts the descent after the beacon ending. T cuts or restores power. Leave a short gap between rings for a double signal. |
 | Camera and sound | C cycles four cameras. H hides or restores the interface during a ride, on the platform and at the ending. M toggles sound. |
 | Menus | P pauses and Esc goes back. Use arrows, square brackets and Enter. In the browser, F2 opens a reading panel and Tab leaves the canvas. |
 
@@ -33,7 +44,7 @@ A run with driving assistance and continuous power takes about 165–167 seconds
 
 - The web build uses WebAssembly, WebGL 2 and a browser with gzip DecompressionStream support. Download size is around 14 MB. The first run may take longer while the browser compiles the shaders.
 - The [Windows ZIP](https://github.com/Ivan-Beneda/snowline-47/releases/latest) is unsigned. Extract every file and run `Snowline47.exe` with the PCK beside it. Choose EN on the title screen.
-- Each format has its own local progress. Resume at the last platform with your decisions intact. No account, shared score, background upload or cross-device sync. Private browsing and disabled or cleared storage may lose progress.
+- Each format has its own local progress. Resume the climb at the last platform with your decisions intact. The optional descent is played in a single session. The summit remains saved. No account, shared score, background upload or cross-device sync. Private browsing and disabled or cleared storage may lose progress.
 - The game has reduced motion, lower detail, separate sound and music settings, optional driving assistance, touch gestures and controller bindings. The [browser reading panel](docs/reading.webp) exposes choices, dialogue and bell cues as ordinary HTML. [Portrait layout](docs/phone.webp). Physical controllers and individual screen readers have not been certified.
 - Both editions use one Godot project. The train, stations, passenger art and audio have rebuildable sources. The railway and characters are fictional. This portfolio game was developed with AI assistance.
 
@@ -42,7 +53,7 @@ A run with driving assistance and continuous power takes about 165–167 seconds
 | Area | Start here |
 | --- | --- |
 | Rules and checkpoint validation | [Trip](Game/trip.gd), [local storage](Game/storage.gd), [tests](Game/tests/trip_test.gd) |
-| Route and cameras | [Track frame](Game/line.gd), [valley](Game/valley.gd), [streamed scenery](Game/mountain.gd) |
+| Route and cameras | [Track frame](Game/line.gd), [valley](Game/valley.gd), [streamed scenery](Game/mountain.gd), [station furniture](Game/depot.gd) |
 | Story and display | [Dialogue in both languages](Game/book.gd), [paper and enamel controls](Game/paint.gd), [browser bridge](Game/reader.gd) |
 | Art | [Railcar and editable Blender scene](art/railcar/README.md), [architecture](art/architecture/README.md), [portrait sources](art/portraits/README.md) |
 | Music and sound | [Score generator](art/sound/README.md), [runtime mix](Game/score.gd) |

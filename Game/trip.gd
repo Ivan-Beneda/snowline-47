@@ -9,6 +9,9 @@ const ALBUM:=8.3
 const STOPS:=Line.STOPS
 const BELL_RANGE:=9.0
 const STAND:=1.0/60.0
+const RESERVE:=80
+# Counts are ordered by the direction of travel, from the summit down.
+const CODES:=[[1,1],[2,1],[1,2],[2,2]]
 
 enum Mode { PLATFORM, TALK, CAB, MOVING, ARRIVAL, ALBUM_PAGE, FINISH }
 enum Place { NONE, DOORS, PASSENGER, STAMP }
@@ -41,6 +44,83 @@ var alerts:Array[String]=[]
 var bell_delay:=0.0
 var linger:=0.0
 var next_station:=false
+
+# The return service is a single sitting. Keep a complete copy of the
+# finished ascent so neither a retry nor a settings change can overwrite it.
+var homeward:=false
+var summit:Dictionary={}
+var coast:=0.0
+var one_chime:=-1
+
+func return_service() -> bool:
+	if homeward or mode!=Mode.FINISH or leg!=4 or decisions.size()!=4 or end_choice<0:
+		return false
+	summit=checkpoint()
+	homeward=true
+	mode=Mode.PLATFORM
+	leg=0
+	end_choice=-1
+	decisions.clear()
+	results.clear()
+	route_open=false
+	score=0
+	ride_time=0.
+	chain=0
+	stamp_mask=0
+	fresh_stamp=false
+	walk=0.2
+	sense=0
+	walks_right=false
+	current_target=Place.NONE
+	alerts.clear()
+	reset_car()
+	return true
+
+func station(index:int) -> int:
+	return 4-index if homeward else index
+
+func stop_id() -> int:
+	return station(leg)
+
+func section() -> int:
+	return 3-leg if homeward else leg
+
+func direction() -> float:
+	return -1. if homeward else 1.
+
+func saving_power() -> bool:
+	return homeward and leg<4 and decisions.size()>leg and decisions[leg]==0
+
+func reserve() -> int:
+	if leg>=4 or not saving_power(): return 0
+	return charge_on(section())
+
+func charge_on(index:int) -> int:
+	var span:Array=Line.BRIDGES[index]
+	# Flooring makes the HUD and the completion condition agree at 80%.
+	return clampi(floori(100.*coast/(span[1]-span[0])+.00001),0,100)
+
+func restart_descent() -> bool:
+	if not homeward or mode!=Mode.MOVING: return false
+	ride_time=maxf(0.,ride_time-seconds)
+	walk=DOOR
+	alerts.clear()
+	reset_car()
+	mode=Mode.CAB
+	return true
+
+func reset_car() -> void:
+	speed=0.0
+	drive_force=0.0
+	seconds=0.0
+	bell_delay=0.0
+	comfort=100.0
+	distance=STOPS[stop_id()]
+	next_station=false
+	bells=0
+	linger=0
+	coast=0.
+	one_chime=-1
 
 func nearby() -> int:
 	if absf(walk-FRIEND)<1.86: return Place.PASSENGER
@@ -98,9 +178,9 @@ func interact() -> void:
 			Place.PASSENGER:
 				mode=Mode.TALK
 			Place.STAMP:
-				fresh_stamp=not collected(leg)
+				fresh_stamp=not collected(stop_id())
 				if fresh_stamp:
-					stamp_mask|=1<<leg
+					stamp_mask|=1<<stop_id()
 					alerts.append('stamp')
 					dirty=true
 				mode=Mode.ALBUM_PAGE
@@ -132,44 +212,54 @@ func choose(path:int) -> void:
 
 func depart() -> void:
 	if mode!=Mode.CAB or decisions.size()!=leg+1 or leg>=4: return
-	speed=0.0
-	drive_force=0.0
-	seconds=0.0
-	bell_delay=0.0
-	comfort=100.0
-	distance=STOPS[leg]
-	next_station=false
-	bells=0
-	linger=0
+	reset_car()
 	alerts.append('start')
 	mode=Mode.MOVING
 
 func knows(skill:int) -> bool:
+	if homeward: return summit.choices[skill]==0
 	return decisions.size()>skill and decisions[skill]==0
 
 func level() -> int:
 	return 1+int(leg>=1)+int(leg>=2)+int(leg>=3)
 
 func bell_range() -> float:
-	return BELL_RANGE+3.0 if knows(1) else BELL_RANGE
+	return BELL_RANGE+(3. if knows(1) else 0.)+(7. if homeward else 0.)
+
+func marker(i:int) -> float:
+	return Line.BELLS[section()][1-i if homeward else i]
+
+func signal_count(i:int) -> int:
+	if homeward and not saving_power() and leg<4 and i>=0:
+		return CODES[leg][i]
+	return 1
+
+func taps_left() -> int:
+	var n:=next_box()
+	return signal_count(n)-int(one_chime==n) if n>=0 else 0
 
 func next_box() -> int:
 	if leg<0 or leg>=4: return -1
 	for i in 2:
-		if (bells & (1<<i))==0 and distance<=Line.BELLS[leg][i]+bell_range(): return i
+		if (bells & (1<<i))==0 and (marker(i)-distance)*direction()>=-bell_range(): return i
 	return -1
 
 func bell_distance() -> float:
 	var n:=next_box()
-	return Line.BELLS[leg][n]-distance if n>=0 else INF
+	return (marker(n)-distance)*direction() if n>=0 else INF
 
 func bell() -> void:
 	if mode!=Mode.MOVING or bell_delay>0: return
-	bell_delay=.41
+	bell_delay=.16 if homeward else .41
 	var n:=next_box()
-	if n>=0 and absf(Line.BELLS[leg][n]-distance)<=bell_range() and (bells & (1<<n)) == 0:
+	if n>=0 and absf(marker(n)-distance)<=bell_range() and (bells & (1<<n)) == 0:
+		if taps_left()>1:
+			one_chime=n
+			alerts.append('again')
+			return
 		bells|=1<<n
-		alerts.append('mail')
+		one_chime=-1
+		alerts.append('signal' if homeward else 'mail')
 	else:
 		alerts.append('bell')
 
@@ -186,18 +276,20 @@ func stop_distance() -> float:
 	return speed*speed/(2*max_brake()) + .17*speed
 
 func left() -> float:
-	return Line.next_stop(leg)-distance
+	return (STOPS[station(mini(4,leg+1))]-distance)*direction()
 
 func bridge_target() -> float:
-	return Line.BRIDGES[leg][0]-distance if leg<4 else 0.0
+	return (Line.BRIDGES[section()][int(homeward)]-distance)*direction() if leg<4 else 0.0
+
+func bridge_limit() -> int:
+	return Line.soft_limit(Line.BRIDGES[section()][0]+1,section()) if leg<4 else 0
 
 func target_speed() -> float:
 	if leg>=4: return 0
-	var max_speed:float=Line.soft_limit(distance,leg)/3.6
-	var bridge=Line.BRIDGES[leg]
-	var upcoming:=float(bridge[0])-distance
+	var max_speed:float=Line.soft_limit(distance,section())/3.6
+	var upcoming:=bridge_target()
 	if upcoming>0:
-		var low:float=Line.soft_limit(bridge[0]+1,leg)/3.6
+		var low:float=bridge_limit()/3.6
 		max_speed=minf(max_speed,sqrt(low*low+3.1*upcoming))
 	return minf(max_speed,sqrt(maxf(0,3.8*left())))
 
@@ -207,9 +299,11 @@ func step(dt:float,lever:float) -> void:
 	seconds+=dt
 	ride_time+=dt
 	var brake:=max_brake()
-	var accel:=2.56 if decisions[0]==1 else 2.19
+	var accel:=2.19 if knows(0) else 2.56
 	var force:float=accel*lever if lever>0 else brake*lever
-	var rolling:float=.105+.00099*speed*speed+7.25*Line.dy(distance)
+	var rolling:float=.105+.00099*speed*speed+7.25*Line.dy(distance)*direction()
+	# Hold the stationary car on a descending grade until traction is requested.
+	if homeward and speed==0. and lever<=0.: rolling=maxf(0.,rolling)
 	var turn:float=target_speed()
 	if assisted:
 		# The driver still commands the throttle and can always slow down.
@@ -219,9 +313,17 @@ func step(dt:float,lever:float) -> void:
 	var previous:=speed
 	speed=clampf(speed+(drive_force-rolling)*dt,0,20.0)
 	var s:float=(speed+previous)*.5*dt
-	distance+=s/Line.slope_length(distance)
-	var excess:=speed*3.6-Line.soft_limit(distance,leg)
-	var loss:=.63 if decisions.size()>1 and not knows(1) else 1.
+	var start:=distance
+	distance+=direction()*s/Line.slope_length(distance)
+	if saving_power() and lever<=.01:
+		var span:Array=Line.BRIDGES[section()]
+		var before:=reserve()
+		# Integrate the part of this step inside the span. Neither waiting nor
+		# toggling the throttle at a station can earn charge.
+		coast+=maxf(0.,minf(start,span[1])-maxf(distance,span[0]))
+		if before<RESERVE and reserve()>=RESERVE: alerts.append('charged')
+	var excess:=speed*3.6-Line.soft_limit(distance,section())
+	var loss:=.63 if (homeward or decisions.size()>1) and not knows(1) else 1.
 	if excess>2.0:
 		comfort-=loss*dt*minf(14,.79*(excess-2))
 	if lever<-.95 and speed>3 and previous-speed>dt*2.99:
@@ -244,13 +346,15 @@ func _arrive(ok:bool):
 	var n:=rung()
 	var path:=decisions[leg]
 	var delivered:=fulfilled(leg,path,ok,n,smooth,roundi(accuracy*100),roundi(seconds*10.0))
+	if homeward:
+		delivered=ok and (reserve()>=RESERVE if path==0 else n==2)
 	var points:=reward(ok,n,smooth,roundi(accuracy*100),delivered)
 	results.append({'ok':ok,'smooth':smooth,'marks':n,'precision':roundi(accuracy*100),'done':delivered,'points':points,'time':roundi(seconds*10.0)})
 	chain=chain+1 if delivered else 0
 	score+=points
 	leg+=1
 	route_open=false
-	distance=STOPS[leg]
+	distance=STOPS[stop_id()]
 	speed=0
 	drive_force=0
 	bell_delay=0
@@ -267,11 +371,12 @@ func promises() -> int:
 
 func finale() -> int:
 	if end_choice<0: return -1
-	return end_choice+2*int(promises()>=3 and stamps()>=3)
+	return end_choice+2*int(promises()>=3 and (homeward or stamps()>=3))
 
 # Only store a platform checkpoint. Restore replays the scoring transition,
 # which rejects corrupt or impossible totals before any state is replaced.
 func checkpoint() -> Dictionary:
+	if homeward: return summit.duplicate(true)
 	return {
 		'v':1,'choices':decisions.duplicate(),'stamps':stamp_mask,'end':end_choice,
 		'results':results.duplicate(true), 'assist':assisted
@@ -312,6 +417,10 @@ func restore(data) -> bool:
 		total+=pts
 		restored.append({'ok':good,'done':done,'time':fast,'marks':m,'smooth':smooth,'precision':precise,'points':pts})
 	# Validation is complete. A save never contains free text or absolute paths.
+	homeward=false
+	summit={}
+	coast=0.
+	one_chime=-1
 	stamp_mask=int(data.stamps)
 	end_choice=int(data.end)
 	assisted=data.assist

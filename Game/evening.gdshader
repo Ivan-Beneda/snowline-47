@@ -3,6 +3,7 @@ render_mode disable_fog;
 
 uniform float dusk : hint_range(0,1) = .15;
 uniform float curtain : hint_range(0,1) = .2;
+uniform float morning : hint_range(0,1) = .0;
 uniform vec3 sun = vec3(.51,.28,-.83);
 uniform float bearing = .0;
 uniform float tide = .0;
@@ -26,6 +27,11 @@ void sky() {
 	vec3 zenith=mix(vec3(.045,.157,.362),vec3(.022,.035,.122),dusk);
 	vec3 haze=mix(vec3(.99,.647,.508),vec3(.193,.341,.604),dusk);
 	vec3 upper=mix(vec3(.345,.456,.675),vec3(.051,.093,.234),dusk);
+	// Looking back along the valley, a distinct cold morning builds from
+	// the eastern ridge. The position follows the journey, never wall time.
+	zenith=mix(zenith,vec3(.039,.201,.327),morning);
+	upper=mix(upper,vec3(.265,.584,.672),morning);
+	haze=mix(haze,vec3(1.,.693,.472),morning);
 	vec3 bg=mix(haze,upper,smoothstep(.02,.46,y));
 	bg=mix(bg,zenith,smoothstep(.2,.82,y));
 	vec2 st=vec2(atan(d.x,d.z),asin(clamp(y,-.999,.999)))*115.;
@@ -35,6 +41,8 @@ void sky() {
 	float ribbons=smoothstep(-.03,.026,arcs)*exp(-max(0.,arcs)*10.0);
 	float threads=.68+.3*sin(235.*a-15.*y+4.*tide)+.1*sin(770.*a);
 	bg+=curtain*threads*ribbons*mix(vec3(.04,.72,.56),vec3(.411,.32,.721),smoothstep(.05,.21,arcs));
+	float band=.214+.022*sin(7.*a)+.009*sin(18.*a+.9);
+	bg=mix(bg,vec3(1.,.689,.498),morning*.41*exp(-abs(y-band)*48.)*(.54+.46*sin(13.*a+2.10)));
 	float cli=.343+.07*sin(5.*a+.96)+.018*sin(19.*a)+.004*sin(73.*a)-y;
 	bg=mix(bg,haze,.245*smoothstep(-.009,.0,cli)*(1.-smoothstep(.0,.084,cli)));
 	bg+=mix(vec3(.48,.262,.111),vec3(.14,.22,.33),dusk)*exp(-max(dist-.023,.0)*5.);

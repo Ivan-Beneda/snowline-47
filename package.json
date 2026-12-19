@@ -1,8 +1,8 @@
 {
   "name": "snowline-47",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "A winter mountain railway adventure built in Godot 4 with a Blender railcar, branching passenger stories and a playable night shift",
+  "description": "A winter mountain railway adventure built in Godot 4 with a Blender railcar, branching passenger stories and a return service at dawn",
   "type": "module",
   "engines": {
     "node": ">=24"

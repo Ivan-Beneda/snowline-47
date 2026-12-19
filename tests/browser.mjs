@@ -277,3 +277,100 @@ test(
     await ready();
   }
 );
+
+test(
+  'the whole climb and Valley lights via visible text controls, then reload the summit',
+  { timeout: 1_800_000 },
+  async (t) => {
+    const { page, start, shot, screen, flag, key, act, fit, ready } = await player(876, 540);
+    t.after(() => page.close());
+    await start('en');
+    await page.locator('#readButton').click();
+    await page.waitForSelector('#textBox');
+    await act('new', 'platform');
+    await flag('homeward', false);
+    const ride = async (choice) => {
+      await act('person', 'talk');
+      await act('choice' + choice, 'platform');
+      await act('door', 'cab');
+      await act('action', 'moving');
+      await act('drive');
+      await flag('power', true);
+    };
+    const arrival = async (leg) => {
+      await screen('arrival', 210000);
+      await flag('leg', leg + 1);
+      await act('action', 'platform');
+    };
+    for (let leg = 0; leg < 4; leg += 1) {
+      await ride(leg % 2);
+      await arrival(leg);
+    }
+    await act('person', 'talk');
+    await act('choice0', 'finish');
+    const ending = await page.locator('#current').textContent();
+    await act('return', 'platform');
+    await flag('homeward', true);
+    await flag('leg', 0);
+    await key('Escape');
+    await shot('summit');
+    await key('F2');
+    const cue = (value) =>
+      page.waitForFunction(
+        (text) => document.querySelector('#cue').textContent === text,
+        value,
+        { timeout: 130000 }
+      );
+    for (let leg = 0; leg < 4; leg += 1) {
+      await ride(leg % 2);
+      if (leg % 2 === 0) {
+        await cue('Coast now.');
+        await act('drive');
+        await flag('power', false);
+        if (!leg) await shot('bridge-text');
+        await cue('Apply power.');
+        await act('drive');
+        await flag('power', true);
+      } else {
+        for (const [i, bells] of (leg === 1 ? [2, 1] : [2, 2]).entries()) {
+          if (bells === 2) {
+            await cue('Ring 2 times.');
+            await act('bell');
+            await page.waitForTimeout(330);
+          }
+          await cue('Ring once.');
+          await act('bell');
+          await flag('mail', i + 1);
+        }
+      }
+      await arrival(leg);
+      await flag('lights', leg + 1);
+      if (leg === 1) {
+        await page.setViewportSize({ width: 384, height: 735 });
+        await page.waitForFunction(() => document.querySelector('canvas').width === 384);
+        await fit();
+      }
+    }
+    await act('person', 'talk');
+    await act('choice0', 'finish');
+    assert.match(await page.locator('#current').innerText(), /A morning off/i);
+    await key('Escape');
+    await shot('lights');
+    await key('r');
+    await screen('platform');
+    await flag('homeward', true);
+    await flag('leg', 0);
+    await key('p');
+    await screen('pause');
+    await key('F2');
+    await act('leave', 'leave');
+    await act('confirm', 'title');
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 85000 });
+    await ready();
+    await flag('saved', true);
+    await key('Enter');
+    await screen('finish');
+    await flag('homeward', false);
+    assert.equal(await page.locator('#current').textContent(), ending);
+  }
+);

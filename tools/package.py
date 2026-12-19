@@ -52,6 +52,7 @@ def make_web():
         verified(WEB / name, (export / name).read_bytes())
     verified(WEB / 'THIRD-PARTY.txt', (DIST / 'THIRD-PARTY.txt').read_bytes())
     verified(WEB / 'icon.svg', (ROOT / 'Game' / 'icon.svg').read_bytes())
+    verified(WEB / 'extended.woff2', (ROOT / 'Game' / 'type' / 'barlow-condensed-latin-ext-800-normal.woff2').read_bytes())
     verified(WEB / 'display.woff2', (ROOT / 'Game' / 'type' / 'barlow-condensed-latin-800-normal.woff2').read_bytes())
 
 
@@ -66,12 +67,18 @@ def make_windows():
     with ZipFile(f, mode='w', compression=ZIP_DEFLATED, compresslevel=8) as z:
         for name, content in payload.items():
             z.writestr('Snowline-47/' + name, content)
-    result = DIST / 'Snowline-47-Windows.zip'
+    version = json.loads((ROOT / 'package.json').read_text(encoding='utf-8'))['version']
+    settings = (ROOT / 'Game' / 'project.godot').read_text(encoding='utf-8')
+    if f'config/version="{version}"' not in settings or version.encode() not in payload['START.txt']:
+        raise ValueError('Check the game, package and start guide versions.')
+    result = DIST / f'Snowline-47-Windows-{version}.zip'
     verified(result, f.getvalue())
     with ZipFile(result) as z:
         if z.testzip() or any(z.read('Snowline-47/' + k) != v for k, v in payload.items()):
             raise IOError('The packaged payload and export do not match.')
-    print('SHA256', sha256(f.getvalue()).hexdigest())
+    digest = sha256(f.getvalue()).hexdigest()
+    verified(result.with_suffix('.zip.sha256'), f'{digest}  {result.name}\n'.encode('ascii'))
+    print('SHA256', digest)
 
 
 if __name__ == '__main__':

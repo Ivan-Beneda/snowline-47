@@ -59,6 +59,9 @@ func _ready():
 
 func _notification(what:int):
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		# Offscreen captures feed their own key events. A host window taking
+		# focus must not cancel their latched throttle between simulated ticks.
+		if testing: return
 		if is_node_ready() and reader.is_reading():
 			# The reading panel and canvas are two surfaces for one player.
 			# Release held inputs, but keep the latched motor running.
@@ -86,7 +89,9 @@ func say(sk:String,en:String,secs:=2.):
 	notice_age=secs
 
 func update_state():
-	var eye:="%s-%d-%d-%s-%s-%d"%[panel,trip.mode,trip.leg,home,trip.route_open,how]
+	book.homeward=trip.homeward
+	if trip.homeward: book.beam=trip.summit.end
+	var eye:="%s-%d-%d-%s-%s-%d-%s"%[panel,trip.mode,trip.leg,home,trip.route_open,how,trip.homeward]
 	if eye!=state:
 		state=eye
 		overlay=false
@@ -103,8 +108,9 @@ func update_state():
 			last_target=-1
 	if trip.dirty:
 		trip.dirty=false
-		storage.commit(self,true)
-		if storage.file_failed: say("Postup ostane v pamäti hry.","Progress will last for this session.",4.)
+		if not trip.homeward:
+			storage.commit(self,true)
+			if storage.file_failed: say("Postup ostane v pamäti hry.","Progress will last for this session.",4.)
 	while trip.alerts.size():
 		var sound:String=trip.alerts.pop_front()
 		match sound:
@@ -116,6 +122,14 @@ func update_state():
 			"stamp": audio.cue(&"stamp",-6.)
 			"start": audio.cue(&"whistle",-8.)
 			"bell": audio.cue(&"bell",-6.)
+			"again":
+				audio.cue(&"bell",-6.,.89)
+			"signal":
+				audio.cue(&"bell",-6.,1.24)
+				say("Signál prijatý    +120","Signal received    +120",1.3)
+			"charged":
+				audio.cue(&"stars",-12.,1.12)
+				say("Batéria je nabitá","Battery charged",1.55)
 			"mail":
 				audio.cue(&"bell",-5.,1.115)
 				say("List doručený    +120","Mail delivered    +120",1.3)
@@ -187,6 +201,12 @@ func activate(id:String):
 			if how<3: how+=1
 			else: dismiss()
 		"new": new_journey()
+		"return":
+			if not home and not panel and trip.homeward and trip.mode==Mode.FINISH:
+				if not trip.restore(storage.memory): return
+			if not home and not panel and trip.return_service():
+				world.people.snap(trip)
+				audio.cue(&"whistle",-12.,.74)
 		"continue":
 			if saved and trip.restore(storage.memory):
 				panel=""
@@ -196,6 +216,10 @@ func activate(id:String):
 		"confirm":
 			if panel=="replace": new_journey()
 			elif panel=="leave": title()
+			elif panel=="restart" and trip.homeward:
+				if trip.restart_descent():
+					panel=""
+					previous.clear()
 			elif panel=="restart" and saved and trip.restore(storage.memory):
 				panel=""
 				previous.clear()
@@ -260,6 +284,7 @@ func key(code:int,down:bool,shift:=false):
 		return
 	if code==KEY_H and not panel and trip.mode in [Mode.MOVING,Mode.FINISH,Mode.PLATFORM]:
 		overlay=not overlay
+	elif code==KEY_R and not panel and trip.mode==Mode.FINISH: activate("return")
 	elif code==KEY_M: activate("mute")
 	elif code==KEY_P and not home and (not panel or panel=="pause"):
 		activate("back" if panel else "pause")
@@ -335,7 +360,7 @@ func _input(e:InputEvent):
 	elif e is InputEventJoypadButton:
 		var bind:={JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_SPACE,JOY_BUTTON_Y:KEY_C,
 			JOY_BUTTON_DPAD_LEFT:KEY_LEFT,JOY_BUTTON_DPAD_RIGHT:KEY_RIGHT,JOY_BUTTON_DPAD_UP:KEY_UP,JOY_BUTTON_DPAD_DOWN:KEY_DOWN,
-			JOY_BUTTON_START:KEY_P,JOY_BUTTON_RIGHT_SHOULDER:KEY_T}
+			JOY_BUTTON_START:KEY_P,JOY_BUTTON_RIGHT_SHOULDER:KEY_T,JOY_BUTTON_LEFT_SHOULDER:KEY_R}
 		if bind.has(e.button_index): key(bind[e.button_index],e.pressed)
 	elif e is InputEventJoypadMotion:
 		if e.axis==JOY_AXIS_LEFT_X: axes.x=e.axis_value
@@ -363,7 +388,8 @@ func _physics_process(dt:float):
 			audio.cue(&"sign",-11.)
 			signalled=mark
 		if last_target>=0 and mark!=last_target and not (trip.bells&(1<<last_target)):
-			say("Schránka zostala prázdna.","Missed the post box.",1.41)
+			if trip.homeward: say("Signál neprišiel.","Missed the signal.",1.33)
+			else: say("Schránka zostala prázdna.","Missed the post box.",1.41)
 		last_target=mark
 	update_state()
 
@@ -374,7 +400,7 @@ func _process(dt:float):
 		phase+=dt
 		notice_age=maxf(0,notice_age-dt)
 		world.display_trip(self,dt)
-	audio.mix(dt,trip.speed if not home else 0.,trip.distance,trip.footsteps,freeze,camera==1 and trip.mode==Mode.MOVING,Line.bridge(trip.distance)>=0)
+	audio.mix(dt,trip.speed if not home else 0.,trip.distance,trip.footsteps,freeze,camera==1 and trip.mode==Mode.MOVING,Line.bridge(trip.distance)>=0,y_input()>.01)
 	if not panel or (panel=="settings" and phase<.41):
 		hud.queue_redraw()
 
@@ -415,6 +441,9 @@ func verify_trip():
 		simulated_tap(KEY_T)
 		for step in 5600:
 			if trip.mode!=Mode.MOVING: break
+			if step==1:
+				_notification(NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+				valid=valid and action_latch
 			if absf(trip.bell_distance())<4: simulated_tap(KEY_SPACE)
 			if step%360==0:
 				world.display_trip(self,.0167)
@@ -431,6 +460,57 @@ func verify_trip():
 	valid=valid and trip.finale()==2 and trip.promises()==4 and trip.stamps()==5 and trip.score==3662
 	valid=valid and hud.violations.is_empty()
 	print("SNOWLINE checks ",valid," score ",trip.score," legs ",trip.leg," ending ",trip.finale())
-	audio.mute(true)
-	for i in 12: await get_tree().process_frame
+	if valid:
+		await get_tree().process_frame
+		var climb:=storage.memory.duplicate(true)
+		simulated_tap(KEY_R)
+		valid=trip.homeward and trip.mode==Mode.PLATFORM and trip.stop_id()==4
+		for i in 5:
+			if not valid: break
+			simulated_tap(KEY_1)
+			for iteration in 400:
+				_physics_process(Trip.STAND)
+				if trip.current_target==Place.NONE: break
+			valid=valid and trip.mode==Mode.TALK
+			await get_tree().process_frame
+			simulated_tap(KEY_1 if i%2==0 and i<4 else KEY_2)
+			if i==4: break
+			simulated_tap(KEY_3)
+			for iteration in 300:
+				_physics_process(Trip.STAND)
+				if trip.mode==Mode.CAB: break
+			valid=valid and trip.mode==Mode.CAB
+			await get_tree().process_frame
+			simulated_tap(KEY_ENTER)
+			simulated_tap(KEY_T)
+			for step in 5900:
+				if trip.mode!=Mode.MOVING: break
+				var coast:=trip.saving_power() and trip.bridge_target()<28. and (trip.bridge_target()>0. or Line.bridge(trip.distance)>=0)
+				if action_latch==coast: simulated_tap(KEY_T)
+				if trip.bell_delay==0. and absf(trip.bell_distance())<5.: simulated_tap(KEY_SPACE)
+				if step%360==0:
+					world.display_trip(self,.0167)
+					await get_tree().process_frame
+				_physics_process(Trip.STAND)
+			valid=valid and trip.mode==Mode.ARRIVAL and trip.stop_id()==3-i
+			await get_tree().process_frame
+			simulated_tap(KEY_ENTER)
+		valid=valid and trip.mode==Mode.FINISH and trip.finale()==3 and trip.promises()==4 and trip.stamps()==0 and trip.score==3661
+		await get_tree().process_frame
+		var points:=trip.score
+		var ending:=trip.finale()
+		simulated_tap(KEY_ENTER)
+		simulated_tap(KEY_ENTER)
+		valid=valid and not trip.homeward and trip.mode==Mode.FINISH and trip.finale()==2 and storage.memory==climb
+		valid=valid and hud.violations.is_empty()
+		print("SNOWLINE return ",valid," score ",points," ending ",ending," summit restored ",trip.score)
+	if not hud.violations.is_empty(): print("SNOWLINE layout ",hud.violations)
+	await drain_audio()
 	get_tree().quit(0 if valid else 2)
+
+# A capture can run at fixed FPS in less than a single real audio buffer.
+# Leave the mixer time to consume stop requests before a scripted quit.
+func drain_audio():
+	audio.mute(true)
+	var until:=Time.get_ticks_msec()+260
+	while Time.get_ticks_msec()<until: await get_tree().process_frame

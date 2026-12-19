@@ -1,4 +1,4 @@
-SNOWLINE 47    /    LINKA 47                                      1.0.0
+SNOWLINE 47    /    LINKA 47                                      1.1.0
 Posledný spoj na hvezdáreň                            Slovensky · English
 
 Rozbaľ celý priečinok a spusti Snowline47.exe. Súbor Snowline47.pck
@@ -18,6 +18,19 @@ PRVÁ JAZDA
    kam má zasvietiť maják. Ďalšie závery odomknú tri splnené sľuby
    a tri pečiatky.
 
+SVETLÁ DOLINY
+
+Po rozsvietení majáka stlač R alebo vyber Späť do Doliniek. Nora
+ti ponúkne dva spôsoby, ako vrátiť svetlo na ďalšiu stanicu.
+Pri batérii vypni pred mostom ťah cez T. Aspoň 80 % mosta prejdi
+bez ťahu. Za mostom stlač T znova. Pri signáloch sleduj obe značky.
+Ak uvidíš 2×, zazvoň a po chvíľke zazvoň znova. V oboch prípadoch
+zastav v pásme. Tri rozsvietené stanice sprístupnia ďalšie závery.
+
+Návrat odohráš na jeden záťah. Môžeš ho pozastaviť a zopakovať úsek.
+Ak skončíš skôr, cez Pokračovať a R ho začneš pri hvezdárni.
+Uložené pečiatky aj koniec pôvodnej cesty ostanú zachované.
+
 A / D         chôdza             W / S           ťah a brzda
 1 / 2         voľba odpovede     1 / 2 / 3       osoba, pečiatka, dvere
 E / Enter     potvrdiť           P / Esc         prestávka alebo späť
@@ -25,7 +38,7 @@ T             stály ťah          C               zmena kamery
 H             skryť rozhranie    M               vypnúť alebo zapnúť zvuk
 
 V nastaveniach sa dá znížiť úroveň detailov, obmedziť pohyb kamery
-a vypnúť hudbu. Cesta sa ukladá pri stanici. Pri návrate počas jazdy
+a vypnúť hudbu. Cesta hore sa ukladá pri stanici. Po prerušení jazdy
 sa úsek začne od poslednej stanice. Nová hra nahradí uloženú cestu
 až po potvrdení. Kontrolný režim --verify-journey uloženú cestu nemení.
 
@@ -50,6 +63,19 @@ FIRST JOURNEY
    the beacon at the end. Three stamps and three kept promises open
    up two more endings.
 
+VALLEY LIGHTS
+
+After lighting the beacon, press R or choose Return to Dolinky.
+Nora offers two ways to light the next stop. For a battery, press
+T before the bridge and coast at least 80% of its length. Press T
+again after crossing. For signals, watch both markers. If you see 2×,
+ring twice with a short gap. Both options require a stop in the zone.
+Light three stations to open two more endings.
+
+Play the return in one sitting. You can pause and retry a section.
+After closing the game, choose Continue and press R to start again
+at the observatory. Your original stamps and ending remain saved.
+
 A / D         walk               W / S           power and brake
 1 / 2         choose a reply     1 / 2 / 3       person, stamp, doors
 E / Enter     confirm            P / Esc         pause or go back
@@ -57,7 +83,7 @@ T             toggle power       C               cycle cameras
 H             toggle HUD         M               toggle sound
 
 Settings include reduced motion, lower detail and music controls.
-The game resumes at the last station. Starting a new journey replaces
+The climb resumes at the last station. Starting a new journey replaces
 the previous checkpoint after confirmation. The verification route
 leaves personal saves untouched.
 

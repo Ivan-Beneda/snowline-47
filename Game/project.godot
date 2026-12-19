@@ -4,7 +4,7 @@ config_version=5
 [application]
 config/name="Snowline 47"
 config/description="Last tram to the observatory"
-config/version="1.0.0"
+config/version="1.1.0"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"

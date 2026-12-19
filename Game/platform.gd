@@ -49,16 +49,16 @@ func _ready():
 		disc.position.y=.621
 
 func snap(t:Trip):
-	var d:float=Line.STOPS[t.leg]
+	var d:float=Line.STOPS[t.stop_id()]
 	transform=Transform3D(Line.frame(d,false),Line.point(d))
-	visit=t.leg
+	visit=t.stop_id()
 	lead=t.walk
 	local_cam=0.
 	transfer=0.
 
 func platform(t:Trip,world,clock:float,delta:float,aspect:float):
-	if visit!=t.leg: snap(t)
-	var npc:=guests[mini(3,t.leg)]
+	if visit!=t.stop_id(): snap(t)
+	var npc:=guests[mini(3,t.stop_id())]
 	for guest in guests: guest.visible=guest==npc
 	var close:=t.mode==Trip.Mode.TALK
 	var engaged:=absf(t.walk-Trip.FRIEND)<1.86

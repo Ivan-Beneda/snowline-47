@@ -16,8 +16,11 @@
   const label = (sk, english) => (en ? english : sk);
   if (en) {
     document.title = 'Snowline 47';
+    document.querySelector('meta[name="description"]').content =
+      'Drive the last tram to the observatory and light four stations on the way home at dawn.';
     byId('gameName').firstChild.textContent = 'Snowline ';
     byId('subtitle').textContent = 'Last tram to the observatory';
+    byId('stopCount').textContent = '5 stops';
     status.textContent = 'Preparing the line…';
     retry.textContent = 'Try again';
   }
@@ -70,7 +73,7 @@
       'Spustenie zlyhalo. Skontroluj pripojenie a podporu WebGL 2.',
       'Could not start. Check your connection and WebGL 2 support.'
     );
-    meter.hidden = true;
+    meter.hidden = byId('percent').hidden = true;
     retry.hidden = byId('windows').hidden = false;
     retry.onclick = () => location.reload();
     curtain.hidden = false;
@@ -185,6 +188,8 @@
       'view',
       'stamps',
       'mail',
+      'homeward',
+      'lights',
       'muted',
     ]) {
       const value = String(next[field]);
@@ -224,6 +229,8 @@
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         if (failed) return;
+        meter.value = 1;
+        byId('percent').textContent = '100 %';
         curtain.hidden = true;
         page.dataset.ready = 'true';
         readButton.hidden = byId('readTitle').hidden = false;
@@ -259,6 +266,7 @@
       script.src = 'snowline.js';
       document.head.append(script);
     });
+    const stops = [...document.querySelectorAll('.rail i')];
     const runner = new Engine({
       executable: 'snowline',
       args: [],
@@ -271,7 +279,9 @@
       fileSizes: __SIZES__,
       onProgress: (received, total) => {
         if (total > 0 && received > 0) {
-          meter.value = Math.min(0.99, received / total);
+          meter.value = Math.max(meter.value, Math.min(0.99, received / total));
+          byId('percent').textContent = Math.floor(meter.value * 100) + ' %';
+          stops.forEach((s, i) => s.classList.toggle('served', i <= meter.value * stops.length));
           if (meter.value > 0.97)
             status.textContent = label('Rozsvecujem stanicu…', 'Lighting the station…');
         }

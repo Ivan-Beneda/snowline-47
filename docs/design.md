@@ -17,6 +17,10 @@ A delivery can succeed even on a missed stop. A backup from the station master c
 
 At the summit, the last choice points the beam towards the village or the clouds. Three stamps and three fulfilled promises unlock a different outcome for each direction. All four conclusions are reachable. [Read the two sets of dialogue](../Game/book.gd), including spoilers.
 
+## The descent
+
+Once Nora lights the beacon, [Valley lights](valley-lights.md) reuses the four sections in reverse. The battery and coded-bell jobs both require a stop in the zone. The ascent has four conclusions and the optional return has four of its own.
+
 ## Building the route
 
 [Line](../Game/line.gd) represents the track as a continuous curve whose longitudinal coordinate ranges from 0 to 1,756. It returns the centre position, local slope and a right-handed coordinate frame. A metre of travel along a sloping, bending track advances the longitudinal coordinate by less than a metre. [Trip](../Game/trip.gd) accounts for that difference before moving the tram.
@@ -31,13 +35,13 @@ The sky changes with distance. Four [beacon](../Game/beacon.gd) responses connec
 
 The browser and Windows both run 60 fixed simulation steps a second. Power, brake input, gradient and rolling resistance determine the change in speed. The requested force approaches its target gradually. Travel in one step uses the mean of the old and new speeds. Assisted driving applies a limit before a bridge and a second one on approach to the station. The player supplies power and can always brake.
 
-The bell has a 0.41 second recovery time. Each delivery uses one bit, so a second ring can never double the score for a box. A distant chime and a visual prompt give the player two ways of recognising the moment to ring.
+On the climb the bell has a 0.41 second recovery time. Each delivery uses one bit, so a second ring can never double the score for a box. A distant chime and a visual prompt give the player two ways of recognising the moment to ring.
 
 The report awards twice the remaining comfort percentage, 120 points per letter, 1.6 times the accuracy percentage rounded to the nearest point, 100 for a correct stop and 220 for a promise. Each leg can earn 920 points. The built-in test route earns 912, 917, 918 and 915, or **3,662** in total. Stamps affect the ending separately.
 
 ## Checkpoints
 
-The [storage adapter](../Game/storage.gd) writes a small `user://snowline47.json` file. Godot maps it to the application data directory on Windows and to browser storage on the web. It records choices, stamped stations, completed legs, the ending and player preferences. The moving tram always resumes from a station. A prior choice stays in place, so a reload can replay that stretch of track.
+The [storage adapter](../Game/storage.gd) writes a small `user://snowline47.json` file. Godot maps it to the application data directory on Windows and to browser storage on the web. It records choices, stamped stations, completed legs, the ending and player preferences. The climb resumes from a station. The optional return keeps its results in memory and preserves the summit checkpoint. A prior choice stays in place, so a reload can replay that stretch of track.
 
 The loader checks the choice count, stamp mask, result ranges and boolean types. It reconstructs the score from each result before replacing the running state. The aim is to survive a damaged local checkpoint. Offline records are editable by the owner and are never submitted as verified public results.
 
@@ -47,4 +51,4 @@ Controls are drawn in [Paint](../Game/paint.gd). Each control registers a rectan
 
 The optional [reading panel](reading.webp) mirrors dialogue and decisions into HTML through [Reader](../Game/reader.gd). It can invoke controls present on the current screen. It has no operation to import data, set scores or skip ahead. During a ride the panel also offers a latched brake. F2 can move focus from the canvas into the panel without pausing. Leaving the game pauses the journey. Ring, brake and delivery prompts use a live region. A physical screen-reader pass is still outstanding.
 
-The [film](../Game/tests/film.gd) is a scripted playthrough recorded with Godot Movie Maker on Windows. The driver uses ordinary keyboard actions. Unshown stretches run through the same simulation between shots. The camera, weather, passengers and music are rendered by the game. The small hover loop uses eight seconds of the same recording.
+The [film](../Game/tests/film.gd) is a scripted playthrough recorded with Godot Movie Maker on Windows. The driver uses ordinary keyboard actions. Unshown stretches run through the same simulation between shots. The camera, weather, passengers and music are rendered by the game. The original hover loop uses eight seconds of the same recording. The [dawn film](../Game/tests/dawn.gd) captures the optional service back to Dolinky in 24 seconds.
