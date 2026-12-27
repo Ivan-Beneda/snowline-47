@@ -12,6 +12,7 @@ var beacon:=Lens.new()
 const Weather=preload("res://weather.gd")
 var weather:=Weather.new()
 var landscape:Mountain
+var freight:=preload("res://freight.gd").new()
 var camera:Camera3D
 var car:Node3D
 var doors:Array[Node3D]=[]
@@ -95,6 +96,8 @@ func _ready():
 	headlamp.rotation_degrees.x=-7.55
 	car.add_child(headlamp)
 	landscape=Mountain.new(self,lettering,weather)
+	add_child(freight)
+	freight.install(landscape)
 	landscape.stream(0,true)
 	set_dusk(.125)
 	place(0,0)
@@ -270,10 +273,23 @@ func display_trip(game,dt:float):
 	var open:float=1. if not home and (t.mode==Modes.CAB or (t.mode==Modes.ARRIVAL and game.phase>.26)) else 0.
 	suspension(t,dt,game.calm,t.mode==Modes.MOVING and not home)
 	place(d,move_toward(door_progress,open,dt*1.91),returning)
+	freight.visible=t.relief!=null and not home
+	if freight.visible: freight.follow(t,car,landscape,clock,game.phase,game.calm)
 	for yard in landscape.depots: yard.illuminate(t)
+	for sign in landscape.yard_markers: sign.visible=not freight.visible
+	for bay in landscape.bays:
+		if bay.is_visible_in_tree(): bay.follow(t,game.book,clock,game.calm,dt)
 	var time_of_day:=clampf(d/1756.0*.897+.054,0,1)
 	var lights:=.06+.23*time_of_day
-	if returning:
+	if t.relief and not home:
+		var ascent:=smoothstep(.0,1680.,d)
+		var gold:=clampf(1.-ascent*.48,0.,1.)
+		time_of_day=lerpf(.63,.16,ascent)
+		lights=.16+.03*t.relief.restored()
+		sky.set_shader_parameter("morning",gold)
+		sky.set_shader_parameter("sun",Vector3(-.292,.252+.095*ascent,-.91))
+		beacon.illuminate((t.finale()%4) if end else t.relief.ascent_end,clock,game.phase,game.calm)
+	elif returning:
 		var dawn:=1.-smoothstep(.0,1480.,d)
 		time_of_day=lerpf(.998,.162,dawn)
 		lights=(1.-dawn)*(.29+.16*t.summit.end)
@@ -290,6 +306,8 @@ func display_trip(game,dt:float):
 	weather.step(clock,0.0 if game.calm else .71+.24*sin(.121*clock),low_detail)
 	if stop:
 		people.platform(t,self,clock,1.0 if game.calm else dt,aspect)
+	elif freight.visible:
+		freight.frame(self,game,aspect)
 	elif end or home:
 		poster_view(aspect,clock,game.calm,t.finale() if end else -1,returning)
 	elif t.mode==Modes.MOVING:
@@ -301,3 +319,8 @@ func display_trip(game,dt:float):
 		var eye:=Vector3(-11.64,4.662+1.6*progress,(-13.42+progress*2.2)*t.direction())
 		var focus:=Vector3(.81,3.31,1.1)
 		frame(p+b*eye,p+b*focus,42.4+maxf(0,1.48-aspect)*18.2)
+	if t.mode==Modes.MOVING and not home and not game.overlay and game.hud.visible and game.camera!=1:
+		# Tilt towards the bogies, without changing cab sightlines or clean
+		# captures. frame() sets an absolute pose each time and avoids drift.
+		var pitch:=clampf((game.hud.hidden_fraction()-.099)*.71,.031,.184)
+		camera.rotate_object_local(Vector3.RIGHT,-atan(2.*pitch*tan(deg_to_rad(camera.fov)*.5)))

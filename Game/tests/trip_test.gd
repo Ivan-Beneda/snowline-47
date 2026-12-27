@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Trip = preload("res://trip.gd")
+const Ledger = preload("res://ledger.gd")
 const Line = preload("res://line.gd")
 var checked:=0
 var bad:=0
@@ -161,10 +162,14 @@ func descent_trials():
 					verify(result.done and result.ok and result.marks==2,"lit platform and signals")
 					if t.decisions[i]==0: verify(t.charge_on(3-i)==100,"span integrated exactly")
 					verify(t.checkpoint()==ascent,"checkpoint preserved after arrival")
+					var disk:=Ledger.restore(JSON.parse_string(JSON.stringify(Ledger.snapshot(t))),false)
+					verify(disk and disk.leg==t.leg and disk.homeward and disk.mode==Trip.Mode.PLATFORM and disk.stop_id()==t.stop_id() and disk.score==t.score and disk.promises()==t.promises() and disk.summit==ascent,"descent restored")
 					low=mini(low,result.precision)
 					lights+=int(result.done)
 					t.interact()
 				verify(t.mode==Trip.Mode.FINISH and t.promises()==4,"all lights back")
+				var review:=Ledger.restore(JSON.parse_string(JSON.stringify(Ledger.snapshot(t))),false)
+				verify(review and review.mode==Trip.Mode.FINISH and review.finale()==t.finale() and review.stamps()==5,"saved ending")
 				endings[t.finale()]=true
 				journeys+=1
 				max_time=maxf(max_time,t.ride_time)
@@ -196,6 +201,8 @@ func descent_trials():
 		walk(wrong,Trip.Place.PASSENGER)
 		wrong.choose(gear%2)
 		verify(wrong.promises()==0 and wrong.checkpoint()==ascent,"missed promises stay local")
+		var failed:=Ledger.restore(JSON.parse_string(JSON.stringify(Ledger.snapshot(wrong))),false)
+		verify(failed and failed.promises()==0 and failed.score==wrong.score,"failed jobs cannot be relabelled")
 		endings[wrong.finale()]=true
 	verify(endings.size()==4 and journeys==256 and lights==1024,"return endings and totals")
 	print("SNOWLINE return journeys ",journeys," stations ",lights," endings ",endings.keys()," lowest precision ",low,"% seconds ",min_time," to ",max_time)

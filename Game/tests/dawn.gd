@@ -75,6 +75,7 @@ func sequence():
 	game.phase=2.
 	await shot("summit beam",72)
 	tap(KEY_R)
+	t=game.trip
 	for i in 5:
 		expect(Mode.PLATFORM)
 		tap(KEY_1)

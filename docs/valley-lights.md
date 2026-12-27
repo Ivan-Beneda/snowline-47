@@ -7,7 +7,7 @@ Keď Nora rozsvieti maják, stlač **R** alebo vyber **Späť do Doliniek**. Vý
 3. Pri signáloch sleduj zvončeky nad traťou. Pri dvoch zvončekoch stlač medzerník dvakrát s krátkou prestávkou. Po prvom zazvonení sa číslo zmení na jednotku.
 4. V Dolinkách rozhodni, kam Jaro odloží lampáš. Aspoň tri rozsvietené stanice otvoria druhú dvojicu záverov.
 
-Cesta späť je na jedno posedenie. **P** ju pozastaví. Cez ponuku počas jazdy môžeš zopakovať posledný úsek. Ak hru zavrieš, vyber **Pokračovať** a na vrchole stlač **R**. Pôvodný lístok, pečiatky aj koniec cesty hore ostanú uložené.
+Od verzie 1.2.0 má návrat vlastný lístok. **P** cestu pozastaví. Cez ponuku počas jazdy môžeš zopakovať posledný úsek. Ak hru zavrieš, na úvodnej obrazovke stlač **R**. Pôvodný lístok, pečiatky aj koniec cesty hore ostanú uložené. V Dolinkách môžeš stlačením **N** začať [Červenú výhybku](red-switch.md) s Jarovými zásobami.
 
 ![Na hvezdárni čaká Nora. Sklenené gule nad nástupišťom a fialové číslo päť sú súčasťou scény.](summit.webp)
 
@@ -22,7 +22,7 @@ The first beam at the observatory changes Nora’s opening line and the sky abov
 | Podhodiny | Brezové | Milan | Ela’s lamp | 1, 2 |
 | Brezové | Dolinky | Ela | Jaro’s letter | 2, 2 |
 
-On the battery route, cut traction with **T** or the on-screen **Coast** pedal before the span. Apply power after crossing. On the signal route, ring with **Space** or the bell pedal. A player can take the battery route at every station and finish without repeated taps. Press **R** after the closing scene to try another service. The controller binding is the left shoulder button.
+On the battery route, cut traction with **T** or the on-screen **Coast** lever before the span. Apply power after crossing. On the signal route, ring with **Space** or the bell in the centre of the desk. A player can take the battery route at every station and finish without repeated taps. Press **R** after the closing scene to try another service. The controller binding is the left shoulder button.
 
 ![The tram coasts above the lake. The strip shows the bridge and both bell markers. The lower gauge measures the crossing.](power.webp)
 
@@ -38,9 +38,9 @@ Each station has [two static furniture surfaces](../Game/depot.gd), one for the 
 
 The [Blender source](../art/railcar/line47.py) puts the bogie centres 3.42 m ahead of and behind the origin. Each axle sits 0.875 m from its bogie centre. The four contacts in [Line](../Game/line.gd) use those offsets to time the rail sounds and a small suspension movement over joints. The [cab camera](../Game/valley.gd) follows a fraction of the damped roll. Reduced motion removes the roll, suspension movement, sway and speed-dependent field of view. This is a stylised driving model.
 
-### One save, two directions
+### Separate tickets since 1.2.0
 
-The current [storage format](../Game/storage.gd) stays at v1. The descent holds a copy of the completed ascent in memory. A section retry clears the current battery and signal count and rolls back only that section’s elapsed time. The saved journey advances on the climb. Settings are still written when changed. A new uphill game requires the existing confirmation.
+The [original climb](../Game/storage.gd) stays at v1. The descent holds its own copy of the completed ascent in `snowline47-valley.json`. A section retry clears the current battery and signal count and rolls back only that section’s elapsed time. After restarting, **R** at the title loads the last saved station. A new uphill game requires confirmation and leaves the descent intact. The [ticket reader](../Game/ledger.gd) checks the ascent, downward stamp order, battery and signal data, choices and per-section results before restoring a return.
 
 ### Design references checked on 18 December 2026
 

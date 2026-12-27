@@ -21,6 +21,10 @@ At the summit, the last choice points the beam towards the village or the clouds
 
 Once Nora lights the beacon, [Valley lights](valley-lights.md) reuses the four sections in reverse. The battery and coded-bell jobs both require a stop in the zone. The ascent has four conclusions and the optional return has four of its own.
 
+## The day shift
+
+[Red Switch](red-switch.md) takes a second car to four working sidings. The promised item, the item actually delivered and the signal test affect different parts of the result. A passenger may notice a repair after a broken promise. The final choice groups the service into eight endings. The three chapters share a track, platform controls and the drawing code, with separate progress.
+
 ## Building the route
 
 [Line](../Game/line.gd) represents the track as a continuous curve whose longitudinal coordinate ranges from 0 to 1,756. It returns the centre position, local slope and a right-handed coordinate frame. A metre of travel along a sloping, bending track advances the longitudinal coordinate by less than a metre. [Trip](../Game/trip.gd) accounts for that difference before moving the tram.
@@ -41,14 +45,14 @@ The report awards twice the remaining comfort percentage, 120 points per letter,
 
 ## Checkpoints
 
-The [storage adapter](../Game/storage.gd) writes a small `user://snowline47.json` file. Godot maps it to the application data directory on Windows and to browser storage on the web. It records choices, stamped stations, completed legs, the ending and player preferences. The climb resumes from a station. The optional return keeps its results in memory and preserves the summit checkpoint. A prior choice stays in place, so a reload can replay that stretch of track.
+The [storage adapter](../Game/storage.gd) writes a small `user://snowline47.json` file. Godot maps it to the application data directory on Windows and to browser storage on the web. It records choices, stamped stations, completed legs, the ending and player preferences. The climb resumes from a station. From version 1.2.0 the return and freight shift have [independent station saves](red-switch.md#what-survives-a-restart). Each return carries its original summit checkpoint. A prior choice stays in place, so a reload can replay that stretch of track.
 
 The loader checks the choice count, stamp mask, result ranges and boolean types. It reconstructs the score from each result before replacing the running state. The aim is to survive a damaged local checkpoint. Offline records are editable by the owner and are never submitted as verified public results.
 
 ## Access and presentation
 
-Controls are drawn in [Paint](../Game/paint.gd). Each control registers a rectangle and an ID. Mouse, touch and keyboard use this directory of controls. On narrow screens the two replies stack, while the person and stamp shortcuts stay within reach of the player’s thumb.
+[Paint](../Game/paint.gd) provides the drawing primitives. The [ticket and cab](ticket.md) use the five station seals, a four-hole punch and a single dashboard. In the chase and roof views the camera reserves space for the instruments on small displays. Each control registers a rectangle and an ID. Mouse, touch and keyboard use this directory of controls. On narrow screens the two replies stack, while the person and stamp shortcuts stay within reach of the player’s thumb.
 
 The optional [reading panel](reading.webp) mirrors dialogue and decisions into HTML through [Reader](../Game/reader.gd). It can invoke controls present on the current screen. It has no operation to import data, set scores or skip ahead. During a ride the panel also offers a latched brake. F2 can move focus from the canvas into the panel without pausing. Leaving the game pauses the journey. Ring, brake and delivery prompts use a live region. A physical screen-reader pass is still outstanding.
 
-The [film](../Game/tests/film.gd) is a scripted playthrough recorded with Godot Movie Maker on Windows. The driver uses ordinary keyboard actions. Unshown stretches run through the same simulation between shots. The camera, weather, passengers and music are rendered by the game. The original hover loop uses eight seconds of the same recording. The [dawn film](../Game/tests/dawn.gd) captures the optional service back to Dolinky in 24 seconds.
+The [film](../Game/tests/film.gd) is a scripted playthrough recorded with Godot Movie Maker on Windows. The driver uses ordinary keyboard actions. Unshown stretches run through the same simulation between shots. The camera, weather, passengers and music are rendered by the game. The site can reuse earlier clean footage because the instrument-free camera and the route are unchanged. The [dawn film](../Game/tests/dawn.gd) captures the optional service back to Dolinky in 24 seconds.

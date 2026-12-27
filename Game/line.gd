@@ -44,6 +44,16 @@ static func point(d:float,lateral:=0.0,height:=0.0) -> Vector3:
 	var a:=lateral/sqrt(1+slope*slope)
 	return Vector3(x0+a, y(d)+height, -d+slope*a)
 
+static func branch_point(i:int,d:float) -> Vector3:
+	return point(d,preload("res://relief.gd").offset(i,d))
+
+static func branch_frame(i:int,d:float,graded:=true) -> Basis:
+	var along:=branch_point(i,d+.25)-branch_point(i,d-.25)
+	if not graded: along.y=0.
+	along=along.normalized()
+	var right:=along.cross(Vector3.UP).normalized()
+	return Basis(right,right.cross(along),-along)
+
 static func bridge(d:float) -> int:
 	for i in BRIDGES.size():
 		if d>=BRIDGES[i][0] and d<=BRIDGES[i][1]:

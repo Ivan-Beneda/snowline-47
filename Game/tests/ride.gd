@@ -183,6 +183,7 @@ func sequence():
 func downhill(t:Trip):
 	var summit:Dictionary=game.storage.memory.duplicate(true)
 	await pointer("return")
+	t=game.trip
 	verify(t.homeward and t.stop_id()==4 and t.mode==Mode.PLATFORM,"return")
 	game.phase=2.
 	await grab("summit")
@@ -273,6 +274,7 @@ func downhill(t:Trip):
 	await grab("dawn")
 	tap(KEY_H)
 	tap(KEY_R)
+	t=game.trip
 	verify(t.homeward and t.mode==Mode.PLATFORM and t.stop_id()==4,"repeat descent after finale")
 	await pointer("pause")
 	await pointer("help")
@@ -282,5 +284,6 @@ func downhill(t:Trip):
 	await pointer("leave")
 	await pointer("confirm")
 	await pointer("continue")
+	t=game.trip
 	verify(t.mode==Mode.FINISH and not t.homeward and t.score==3662 and t.finale()==3,"summit restored")
 	verify(game.storage.memory==summit,"v1 preserved after descent")

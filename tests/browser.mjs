@@ -45,7 +45,13 @@ async function player(width = 1130, height = 681, touch = false) {
   const flag = (name, value) => page.locator('body[data-' + name + '="' + value + '"]').waitFor();
   const key = (name) => page.keyboard.press(name);
   const act = async (id, next) => {
-    await page.locator('#actions [data-action="' + id + '"]').click();
+    const button = page.locator('#actions [data-action="' + id + '"]');
+    if (id === 'bell') {
+      // The time between two bells is measured by the game. Use a focused
+      // HTML button for a keyboard response, including when rendering stalls.
+      await button.waitFor({state: 'visible'});
+      await button.press('Enter');
+    } else await button.click();
     if (next) await screen(next);
   };
   const visible = (id) => page.locator('#' + id).isVisible();
@@ -242,13 +248,13 @@ test(
     await tap(160, 605, 'cab');
     await shot('cab-sk');
     await tap(221, 526, 'moving');
-    await tap(266, 601);
+    await tap(234, 578);
     await flag('power', true);
     await page.setViewportSize({ width: 750, height: 350 });
     await page.waitForFunction(() => document.querySelector('canvas').width === 750);
     await fit();
     await shot('landscape');
-    await tap(716, 30, 'pause');
+    await tap(25, 324, 'pause');
     await page.setViewportSize({ width: 292, height: 500 });
     await page.waitForFunction(() => document.querySelector('canvas').width === 292);
     await fit();
@@ -336,7 +342,6 @@ test(
           if (bells === 2) {
             await cue('Ring 2 times.');
             await act('bell');
-            await page.waitForTimeout(330);
           }
           await cue('Ring once.');
           await act('bell');
@@ -346,6 +351,15 @@ test(
       await arrival(leg);
       await flag('lights', leg + 1);
       if (leg === 1) {
+        // A quick reload must see the second return stop, even during IDB sync.
+        await page.reload({ waitUntil: 'domcontentloaded', timeout: 85000 });
+        await ready();
+        await key('r');
+        await screen('platform');
+        await flag('homeward', true);
+        await flag('leg', 2);
+        await flag('lights', 2);
+        await key('F2');
         await page.setViewportSize({ width: 384, height: 735 });
         await page.waitForFunction(() => document.querySelector('canvas').width === 384);
         await fit();
@@ -374,3 +388,156 @@ test(
     assert.equal(await page.locator('#current').textContent(), ending);
   }
 );
+
+// Exercise both the native touch hit areas and the optional reading panel.
+// Use a pre-existing climb to check that Red Switch only changes its own
+// ticket, and that accepted jobs survive a reload at a station.
+for (const language of ['sk', 'en']) {
+  test(
+    'Red Switch through all four depots · ' + language,
+    { timeout: 1_800_000 },
+    async (t) => {
+      const touch = language === 'sk';
+      const { page, start, shot, screen, flag, key, act, fit, ready } = await player(
+        touch ? 320 : 976,
+        touch ? 640 : 605,
+        touch
+      );
+      t.after(() => page.close());
+      const cue = (value) => page.waitForFunction(
+        (msg) => document.querySelector('#cue').textContent === msg,
+        value,
+        { timeout: 145000 }
+      );
+      await start(language);
+      await key('Enter');
+      await screen('platform');
+      await key('2');
+      await screen('stamp');
+      await key('Enter');
+      await screen('platform');
+      await key('p');
+      await screen('pause');
+      await key('F2');
+      await act('title', 'title');
+      await flag('stamps', 1);
+      await key('Escape');
+      if (touch) {
+        await page.touchscreen.tap(232, 542);
+        await screen('brief');
+        await page.touchscreen.tap(216, 521);
+      } else {
+        await key('n');
+        await screen('brief');
+        await key('F2');
+        await act('start_crew', 'platform');
+        await key('Escape');
+      }
+      await screen('platform');
+      await flag('stamps', 0);
+      await flag('homeward', false);
+      await key('F2');
+      for (const [leg, job] of [0, 1, 1, 0].entries()) {
+        await act('stamp', 'stamp');
+        await act('action', 'platform');
+        await act('cargo', 'cargo');
+        assert.match(await page.locator('#summary').innerText(), touch ? /Batérie/ : /Batteries/);
+        await act('back', 'platform');
+        await act('person', 'talk');
+        await act('choice' + job, 'platform');
+        await act('door', 'cab');
+        await act('action', 'moving');
+        await cue(touch ? 'Prestav výhybku.' : 'Set the switch.');
+        await act('bell');
+        await act('drive');
+        await screen('work', 165000);
+        await flag('power', false);
+        if (!leg) {
+          await act('fit0', 'moving');
+          await act('pause', 'pause');
+          await act('restart', 'restart');
+          await act('confirm', 'cab');
+          await act('action', 'moving');
+          await act('bell');
+          await act('drive');
+          await screen('work', 165000);
+          await shot('bay-' + language);
+        }
+        if (leg === 1) {
+          await key('Escape');
+          await key('p');
+          await screen('pause');
+          await key('F2');
+          await act('leave', 'leave');
+          await act('confirm', 'title');
+          await act('crew', 'brief');
+          await act('start_crew', 'replace_crew');
+          await act('back', 'brief');
+          await act('resume_crew', 'work');
+          if (touch) {
+            await page.setViewportSize({ width: 750, height: 350 });
+            await page.waitForFunction(() => document.querySelector('canvas').width === 750);
+            await fit();
+          }
+        }
+        await act('fit' + job, 'moving');
+        await act('drive');
+        await flag('power', true);
+        if (job === 1) {
+          await cue(touch ? 'Vypni ťah.' : 'Coast now.');
+          await act('drive');
+          await flag('power', false);
+          await cue(touch ? 'Zapni ťah.' : 'Apply power.');
+          await flag('mail', 2);
+          await act('drive');
+        } else {
+          if (leg === 3) {
+            await cue(touch ? 'Zazvoň 2×.' : 'Ring 2 times.');
+            await act('bell');
+          }
+          await cue(touch ? 'Zazvoň raz.' : 'Ring once.');
+          await act('bell');
+          await flag('mail', 2);
+        }
+        await screen('arrival', 210000);
+        await flag('leg', leg + 1);
+        assert.match(await page.locator('#summary').innerText(), touch ? /Sľub splnený/ : /Promise kept/);
+        await act('action', 'platform');
+        if (leg === 1) {
+          // Reload at arrival, with no grace interval for asynchronous storage.
+          await page.reload({ waitUntil: 'domcontentloaded', timeout: 85000 });
+          await ready();
+          await flag('stamps', 1);
+          await key('F2');
+          await act('crew', 'brief');
+          await act('resume_crew', 'platform');
+          await flag('leg', 2);
+          await act('cargo', 'cargo');
+          assert.match(await page.locator('#summary').innerText(), touch ? /Píla/ : /Sawmill/);
+          await act('back', 'platform');
+        }
+      }
+      await act('person', 'talk');
+      await act(touch ? 'choice0' : 'choice1', 'finish');
+      assert.match(await page.locator('#current').innerText(), touch ? /Piata stolička/ : /Stay on the line/);
+      await act('cargo', 'cargo');
+      await act('back', 'finish');
+      await act('view', 'panorama');
+      await shot('balloon-' + language);
+      await act('panorama', 'finish');
+      await act('title', 'title');
+      await flag('stamps', 1);
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 85000 });
+      await ready();
+      await flag('stamps', 1);
+      await key('F2');
+      await act('crew', 'brief');
+      await act('resume_crew', 'finish');
+      assert.match(await page.locator('#current').innerText(), touch ? /Piata stolička/ : /Stay on the line/);
+      await act('title', 'title');
+      await act('continue', 'platform');
+      await flag('leg', 0);
+      await flag('stamps', 1);
+    }
+  );
+}

@@ -167,12 +167,15 @@ const FINALES_DOWN:=[
 	["Na námestí stoja Milan, Ela aj Nora s hrnčekmi čaju. Jaro zavesí lampáš nad stôl. Konečne má obe ruky voľné.",
 	"Milan, Ela and Nora are in the square with mugs of tea. Jaro hangs the lantern above the table. Both hands are finally free."]]
 ]
+const Wire=preload("res://wire.gd")
+const Relief=preload("res://relief.gd")
+var relief:Relief
 var english:=false
 var homeward:=false
 var beam:=0
 
 func cast(i:int)->String: return CAST[4-i if homeward else i]
-func mail()->String: return tr2("Signály","Signals") if homeward else tr2("Listy","Mail")
+func mail()->String: return tr2("Signály","Signals") if homeward or relief else tr2("Listy","Mail")
 
 func pick(pair:Array)->String:
 	return str(pair[int(english)])
@@ -182,10 +185,14 @@ func tr2(sk:String,en:String)->String:
 
 func role(i:int)->String: return pick(ROLES[4-i if homeward else i])
 func words(i:int)->String:
+	if relief: return pick(Wire.voice(relief,i))
 	if not homeward: return pick(VOICES[i])
 	return pick(BEAM[beam] if i==0 else VOICES_DOWN[i])
-func order(i:int,j:int)->String: return pick(LOADS[i][j] if homeward else NAMES[i][j])
+func order(i:int,j:int)->String:
+	if relief: return pick(Wire.ORDERS[i][j])
+	return pick(LOADS[i][j] if homeward else NAMES[i][j])
 func mission(i:int,j:int)->String:
+	if relief: return pick(Wire.mission(i,j))
 	if not homeward: return pick(QUESTS[i][j])
 	if i==4:
 		if j==0: return tr2("Nech cestujúci vidia na hodiny.","Light the clock for travellers.")
@@ -194,6 +201,36 @@ func mission(i:int,j:int)->String:
 	var code:Array=preload("res://trip.gd").CODES[i]
 	return tr2("Zazvoň %d× a %d×. Zastav v pásme.","Ring %d× then %d×. Stop in zone.")%code
 func result(i:int,j:int,ok:bool)->String:
+	if relief: return pick(Wire.result(relief,i,j,ok))
 	if homeward: return pick(RESPONSES_DOWN[i][j] if ok else LATE_DOWN[i])
 	return pick(RESPONSES[i][j] if ok else LATE[i])
-func ending(i:int,j:int)->String: return pick(FINALES_DOWN[i][j] if homeward else FINALES[i][j])
+func ending(i:int,j:int)->String:
+	if relief: return pick(Wire.FINALES[i][j])
+	return pick(FINALES_DOWN[i][j] if homeward else FINALES[i][j])
+
+func site(i:int)->String: return pick(Wire.SITES[i])
+func switch_name()->String: return tr2("Červená výhybka","Red Switch")
+func inventory(stamps:int)->String:
+	return tr2("Batérie %d   /   Káble %d   /   Súpravy %d","Batteries %d   /   Cables %d   /   Kits %d")%[relief.load_left(0),relief.load_left(1),relief.spares(stamps)-int(relief.splice)]
+# A narrow dashboard has room for the objective but not the complete
+# description of the reward. Dialogue and the departure slip use mission().
+func slip_target(i:int,path:int)->String:
+	if homeward:
+		if path==0: return tr2("80 % bez ťahu + pásmo","Coast 80% + zone")
+		var code:Array=preload("res://trip.gd").CODES[i]
+		return tr2("%d× a %d× + pásmo","%d× then %d× + zone")%code
+	if i==0: return tr2("Zastav v pásme","Stop in the zone") if path==0 else tr2("Zastav do 43 s","Stop within 43 s")
+	if i==1 and path==1: return tr2("Pohodlie aspoň 75 %","75% comfort or more")
+	if i==2: return tr2("Presnosť aspoň 45 %","45% accuracy or more") if path==0 else tr2("1 list + pohodlie 65 %","1 letter + 65% comfort")
+	if i==3 and path==0: return tr2("Pohodlie aspoň 82 %","82% comfort or more")
+	return tr2("Zazvoň pri oboch","Ring at both boxes")
+
+func work_target(t)->String:
+	var n:int=t.leg
+	if not relief.locked: return tr2("Odbočka","Switch")+"   %d m"%maxi(0,ceili(t.marker(0)-t.distance))
+	if relief.waiting(n): return site(n)+"   %d m"%maxi(0,ceili(t.stop_ahead()))
+	if t.saving_power(): return tr2("Most bez ťahu","Coast over bridge")
+	return tr2("Zazvoň %d×","Ring %d×")%Relief.FEED[n]
+
+func restored()->String:
+	return tr2("Kúrenie %d   /   Telefón %d","Heaters %d   /   Phones %d")%[relief.fixed.count(0),relief.fixed.count(1)]

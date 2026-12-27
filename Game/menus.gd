@@ -1,4 +1,4 @@
-extends "res://paint.gd"
+extends "res://press.gd"
 
 func emblem(x:float,y:float,s:float):
 	for k in [-1,1]:
@@ -18,76 +18,97 @@ func emblem(x:float,y:float,s:float):
 func title_menu():
 	var saved:bool=game.saved
 	var cols:=slim and not short
-	var wide:=minf(w-2*margin,420 if cols else clampf(w*.355,327.,454.))
-	if short and slim: wide=minf(w-2*margin,330)
-	var left:=margin if short else maxf(margin,w*.051)
-	var tall:=minf(h-2*margin,441. if cols else 618.)
+	var wide:=minf(w-2*margin,454. if cols else clampf(w*.359,351.,490.))
+	if short and slim: wide=minf(w-2*margin,353)
+	var left:=margin if short else maxf(margin,w*.042)
+	var tall:=minf(h-2*margin,647.)
 	if cols:
 		left=(w-wide)*.5
-		tall=minf(tall,maxf(368,h*.575))
-	var x:=left+wide*.5
+		tall=minf(tall,clampf(h*.576,405.,497.))
 	var top:=h-margin-tall if cols else (h-tall)*.5
 	var bottom:=top+tall
 	var card:=R(left,top,wide,tall)
-	var narrow:=tall<497
-	paper(card)
-	var track:=left+23
-	var end:=left+wide-23
-	var span:=wide-46
-	var band:float=top+(.392 if narrow else .412)*tall
-	var letter_width:=wide-43
-	var hub:=top+(.099 if narrow else .115)*tall
-	emblem(x,hub,20 if narrow else 34)
+	var narrow:=tall<526.
+	var x:=left+wide*.5
+	var track:=left+20
+	var end:=left+wide-20
+	var span:=wide-40
+	var bh:=47. if narrow else 55.
+	var gap:=8. if narrow else 10.
+	var y:=bottom-20-(bh*3+gap*2)
+	var tear:=y-(12. if narrow else 19.)
+	var face_h:=tear-top
+	var emblem_y:=top+face_h*.157
+	paper(card,false)
+	print_line(track,top+14,span,RED)
+	ink(tr2("CESTOVNÝ LÍSTOK","TRAVEL TICKET"),track,emblem_y,19,RED,span*.331,-1,1)
+	emblem(x,emblem_y,20. if narrow else 28.)
+	ink(ticket_number(),end,emblem_y,20,RED,span*.31,1,1)
 	var name:=tr2("LINKA","SNOWLINE")
-	var n:=clampf(tall*(.194 if narrow else (.208 if copy.english else .24)),61.,149.)
-	var type_y:=top+tall*(.244 if narrow else .273)
-	var bw:=minf(wide*.216,n*.746)
-	var label_w:=minf(letter_width-bw-12,text_width(name,int(n),0))
-	var base:=x-(label_w+12+bw)*.5
-	ink(name,base,type_y,n,INK,label_w)
-	badge("47",base+label_w+12,type_y-bw*.427,bw)
-	ink(tr2("Posledný spoj na hvezdáreň","Last tram to the observatory"),x,band,21,RED,span+4,0,2)
-	var yt:=band+(25 if narrow else 40)
-	tick(track+12,yt,end-12,yt,LEAF,3)
-	for i in 5:
-		var nx:=track+12+(span-24)*i/4.
-		dot(nx,yt,7,LEAF)
-		dot(nx,yt,3.8,GOLD if i==0 or i==4 else PAPER)
-	if not narrow:
-		ink("DOLINKY",track,yt+23,17,LEAF,span*.45,-1,1)
-		ink("HVEZDÁREŇ",end,yt+23,17,LEAF,span*.48,1,1)
-	var bh:=47. if narrow else 56.
-	var gap:=8. if narrow else 11.
-	var y:=bottom-22-(bh*3+gap*2)
-	dash(left+12,y-(12 if narrow else 19),wide-24,LINE)
-	if saved:
+	var type_y:=top+face_h*(.371 if narrow else .386)
+	var num_span:=minf(span*.241,face_h*.287)
+	var pt:=minf(face_h*(.329 if narrow else .359),span*.343)
+	var label_w:=minf(span-num_span-11,text_width(name,int(pt),0))
+	var base:=x-(label_w+11+num_span)*.5
+	ink(name,base,type_y,pt,INK,label_w)
+	badge("47",base+label_w+11,type_y-num_span*.413,num_span)
+	ink(tr2("Posledný spoj na hvezdáreň","Last tram to the observatory"),x,top+face_h*.574,21,INK,span,0,2)
+	var label_y:=tear-(19. if narrow else 35.)
+	var ht:=label_y-(top+face_h*.636)-(15. if narrow else 23.)
+	if ht>23.: woodcut(R(track,top+face_h*.636,span,ht))
+	ink("DOLINKY",track,label_y,20,LEAF,span*.3,-1,1)
+	ink("HVEZDÁREŇ",end,label_y,20,LEAF,span*.31,1,1)
+	var wind:=minf(117.,span*.322)
+	if saved: ink("%d/5    %d "%[t.stamps(),t.score]+tr2("B","PTS"),x,label_y,19,RED,wind,0,1)
+	else:
+		tick(x-wind*.5,label_y,x+wind*.5,label_y,LEAF,2.)
+		for i in 5:
+			var px:float=x+wind*(i-2)*.25
+			dot(px,label_y,5.,LEAF)
+			if i in [1,2,3]: dot(px,label_y,3.2,PAPER)
+	perforation(left+2,tear,wide-4)
+	if game.return_session:
+		var half:=(span-gap)*.5
+		var label:String=tr2("HORE","CLIMB")+"  /  "+Words.STOPS[t.leg].to_upper() if saved else tr2("CESTA HORE","CLIMB")
+		button("continue" if saved else "new",R(track,y,half,bh),label,1,20)
+		button("resume_return",R(x+gap*.5,y,half,bh),tr2("R   NÁVRAT","R   RETURN"),3,21)
+	elif saved:
 		button("continue",R(track,y,span,bh),tr2("POKRAČOVAŤ","CONTINUE")+"   /   "+Words.STOPS[t.leg].to_upper(),1,23)
 	else:
 		button("new",R(track,y,span,bh),tr2("NA NÁSTUPIŠTE","TO THE PLATFORM"),1,26)
 	y+=bh+gap
 	if saved:
 		button("replace",R(track,y,(span-gap)*.5,bh),tr2("NOVÁ HRA","NEW GAME"),0,21)
-		button("help",R(x+gap*.5,y,(span-gap)*.5,bh),tr2("AKO HRAŤ","HOW TO PLAY"),0,21)
+		button("crew",R(x+gap*.5,y,(span-gap)*.5,bh),copy.switch_name().to_upper(),3,21)
 	else:
-		button("help",R(track,y,span,bh),tr2("AKO HRAŤ","HOW TO PLAY"),0,22)
+		button("crew",R(track,y,span,bh),"N    /    "+copy.switch_name().to_upper(),3,23)
 	y+=bh+gap
-	button("settings",R(track,y,span-gap-74,bh),tr2("NASTAVENIA","SETTINGS"),5,21)
-	button("language",R(end-74,y,74,bh),tr2("EN","SK"),5,21)
-	if saved and not narrow:
-		ink("%d / 5"%t.stamps()+"   •   "+str(t.score)+" "+tr2("B","PTS"),x,yt+23,17,RED,span*.418,0,1)
+	var lane:=(span-gap*2.-46.)*.5
+	button("help",R(track,y,lane,bh),tr2("AKO HRAŤ","HOW TO PLAY"),5,21)
+	button("settings",R(track+lane+gap,y,lane,bh),tr2("NASTAVENIA","SETTINGS"),5,21)
+	button("language",R(end-46,y,46,bh),tr2("EN","SK"),5,22)
 
 func modal(width:float,height:float,title:String,tip:="")->Rect2:
 	fill(R(0,0,w,h),NIGHT)
 	var a:=minf(w-2*margin,width)
 	var b:=minf(h-2*margin,height)
 	var r:=R((w-a)*.5,(h-b)*.5,a,b)
-	paper(r)
+	paper(r,false)
 	var small:=b<480
 	var band:=59 if small else 75
-	plinth(R(r.position.x,r.position.y,a,band),INK,9)
-	ink(title,r.position.x+20,r.position.y+band*.48,31 if small else 35,PAPER,a-40 if not tip else a*.63)
-	if tip: ink(tip,r.end.x-20,r.position.y+band*.51,20,GOLD,a*.3,1,1)
-	return R(r.position.x+20,r.position.y+band+12,a-40,b-band-32)
+	var x:=r.position.x+20
+	var y:=r.position.y
+	var z:=r.end.x-20
+	var middle:=y+band*.55
+	var mark_w:=46. if not small else 39.
+	var left:=x+mark_w+10.
+	print_line(x,y+12,a-40,LEAF)
+	badge("47",x+2,middle-mark_w*.43,mark_w)
+	var span:=z-left-(a*.276 if tip else 0.)
+	ink(title.to_upper(),left,middle,31 if small else 35,INK,span)
+	if tip: ink(tip,z,middle,21,RED,a*.26,1,1)
+	perforation(r.position.x+2,y+band+1,a-4)
+	return R(x,y+band+12,a-40,b-band-32)
 
 func help():
 	var a:=modal(603,530 if w>=660 else 595,tr2("Ako hrať","How to play"),"01 / 04" if game.how==0 else "0%d / 04"%(game.how+1))
@@ -115,13 +136,29 @@ func help():
 		tips[0]=[tr2("Svetlá doliny","Valley lights"),
 			tr2("Pre každú stanicu získaj svetlo. Vezmi batériu alebo pošli signály. Vždy zastav v pásme. Na dva ďalšie závery stačia tri svetlá.",
 				"Restore light to each station. Take a battery or send signals, then stop in the zone. Three lights unlock two more endings."),
-			tr2("Ukladá sa len cesta hore. Ak skončíš skôr, cez Pokračovať a R sa vrátiš na hvezdáreň.",
-				"Only the climb stays saved. If you leave early, choose Continue and R to ride from the summit again.")]
+			tr2("Návrat má vlastný lístok. Po zatvorení hry pokračuj v úvodnej ponuke cez R od poslednej stanice.",
+				"The return saves separately. After reopening, press R at the title to resume at the last station.")]
 		tips[2]=[tr2("Batéria a signály","Battery and signals"),
 			tr2("T vypína a zapína ťah. Bez ťahu prejdi 80 % mosta. Ukazovateľ na trati znázorňuje most aj obe značky.",
 				"T toggles power. Coast for 80% of the bridge. The strip shows the span and both markers ahead."),
 			tr2("Počet zvončekov udáva počet zazvonení pri značke. Pri dvoch nechaj medzi stlačeniami malú medzeru.",
 				"Ring once or twice at each marker, as shown by the bell icons. Leave a small gap between taps.")]
+	if t.relief:
+		tips[0]=[copy.switch_name(),
+			tr2("Dohodni sa s cestujúcim. Vezmeš jednu batériu alebo kábel. V sklade na odbočke odovzdaj dva rovnaké kusy.",
+				"Agree a job with the passenger. Take a battery or a reel of cable. Deliver two matching items to a siding."),
+			tr2("Každé dve pečiatky ti dajú súpravu. Ak zostal jediný kus, druhý nahradí súprava. I otvorí zoznam.",
+				"Two stamps earn one kit. If you have only one matching item, a kit stands in for the second. I opens the manifest.")]
+		tips[2]=[tr2("Odbočky","Sidings"),
+			tr2("Pred rozjazdom zvoľ Výhybku alebo medzerník. Zapni ťah cez T. Po vykládke ho opäť zapni a splň úlohu.",
+				"Press Space or Switch before moving. Apply power with T. Apply it again after unloading and complete your job."),
+			tr2("Pri kúrení zazvoň pri značke. Pri kábli prejdi 80 % mosta bez ťahu. Zastav na stanici.",
+				"With a heater, ring at the marker. With cable, coast 80% of the bridge. Stop at the station.")]
+		tips[3]=[tr2("Koniec zmeny","End of shift"),
+			tr2("Pri peciach a telefónoch záleží na počte opráv. Dve z každého druhu a tri splnené sľuby otvoria posledné dva závery.",
+				"Heaters and phones matter. Fix two of each and keep three promises to reach the last two endings."),
+			tr2("Zmenu otvoríš v úvodnej ponuke cez N. Po opätovnom spustení začneš od poslednej stanice.",
+				"Press N at the title to resume your shift. After reopening, you start at the last station.")]
 	var set_now:Array=tips[game.how]
 	var x:=a.position.x
 	var y:=a.position.y
@@ -139,8 +176,34 @@ func help():
 	button("prev",R(x+span+gap,b,span,50),tr2("PREDOŠLÉ","PREVIOUS"),5,19)
 	button("next",R(x+2*(span+gap),b,span,50),tr2("ĎALEJ","NEXT") if game.how<3 else tr2("HOTOVO","GOT IT"),1,21)
 
+func switch_row(id:String,r:Rect2,title:String):
+	var parts:=title.split("   /   ")
+	if parts.size()!=2 or r.size.x<197.:
+		button(id,r,title,5,21)
+		return
+	register(id,r)
+	if OS.has_feature("web"): labels[id]=title
+	var hot:bool=engaged(id) or game.held(id)
+	var active:bool=id=="language" and copy.english or id=="quality" and not game.eco or id=="assist" and t.assisted or id=="music" and game.audio.music or id=="calm" and reduced or id=="mute" and not game.audio.muted
+	var y:=r.get_center().y
+	var right:=r.end.x-5
+	var rail:=53.
+	var mark_x:=right-rail*.5
+	var colour:=LEAF if active else RED
+	if hot: fill(r,Color("f7c868"))
+	tick(r.position.x,r.end.y,r.end.x,r.end.y,LINE,1.)
+	ink(parts[0],r.position.x+4,y,23,INK,(r.size.x-rail)*.61)
+	ink(parts[1],right-rail-7,y,21,colour,(r.size.x-rail)*.33,1,1)
+	tick(mark_x-12,y+1,mark_x+12,y+1,INK,23.)
+	for side in [-1,1]: dot(mark_x+side*12,y+1,11.5,INK)
+	var grip:=mark_x+(12. if active else -12.)
+	dot(grip,y,14.,colour)
+	dot(grip,y,11.,CREAM)
+	for d in [-3,0,3]: tick(grip+d,y-5,grip+d,y+5,colour,1.3)
+	mark(id,r)
+
 func menu_sheet():
-	var confirm:bool=game.panel in ["replace","leave","restart"]
+	var confirm:bool=game.panel in ["replace","leave","restart","replace_crew","replace_return"]
 	var paused:bool=game.panel=="pause"
 	var setting:bool=game.panel=="settings"
 	var credits:bool=game.panel=="credits"
@@ -150,8 +213,11 @@ func menu_sheet():
 		var a:=modal(491,312,tr2("Pred odchodom","Before you leave"))
 		var message:=tr2("Nová hra nahradí uloženú cestu. Môžeme vyraziť z Doliniek?", "A new game replaces the saved journey. Start again from Dolinky?")
 		if leave: message=tr2("Cesta sa obnoví od poslednej stanice. Vrátiť sa do ponuky?", "You can resume at the last station. Return to the title screen?")
-		if leave and t.homeward: message=tr2("Cesta hore ostane uložená. Návrat pôjdeš od hvezdárne. Odísť?", "The climb stays saved. The return will start again at the observatory. Leave?")
+		if leave and t.homeward: message=tr2("Návrat má vlastný lístok. V ponuke ho otvoríš cez R. Odísť?", "The return saves separately. Press R at the title to resume. Leave?")
 		if restart: message=tr2("Zopakovať úsek od odchodu zo stanice? Sľub zostane rovnaký.", "Restart this section from the last station? Your promise stays the same.")
+		if leave and t.relief: message=tr2("K zmene sa vrátiš cez Červenú výhybku. Odísť do ponuky?","Choose Red Switch to resume the shift. Return to the title?")
+		if game.panel=="replace_return": message=tr2("Rozhraný návrat nahradí nová jazda z hvezdárne. Vyraziť?","Replace the current descent with a new run from the observatory?")
+		if game.panel=="replace_crew": message=tr2("Rozrobenú zmenu nahradí nová. Uložená cesta hore ostane. Začať znova?","Replace the current shift? Your saved climb will stay intact.")
 		paragraph(message,R(a.position.x,a.position.y,a.size.x,a.size.y-59),20)
 		button("back",R(a.position.x,a.end.y-51,a.size.x*.5-5,51),tr2("SPÄŤ","BACK"),0)
 		button("confirm",R(a.get_center().x+5,a.end.y-51,a.size.x*.5-5,51),tr2("ÁNO","YES"),1)
@@ -169,8 +235,9 @@ func menu_sheet():
 	var buttons:=[]
 	if paused:
 		buttons=[["back",tr2("POKRAČOVAŤ","RESUME"),1],["help",tr2("AKO HRAŤ","HOW TO PLAY")],["settings",tr2("NASTAVENIA","SETTINGS")]]
-		if t.mode==Trip.Mode.MOVING: buttons.append(["restart",tr2("ZOPAKOVAŤ ÚSEK","RESTART SECTION")])
-		buttons.append(["leave" if t.mode==Trip.Mode.MOVING or t.homeward else "title",tr2("ÚVODNÁ PONUKA","TITLE SCREEN")])
+		if t.relief: buttons.append(["cargo",tr2("NÁKLAD","MANIFEST")])
+		if t.mode in [Trip.Mode.MOVING,Trip.Mode.WORK]: buttons.append(["restart",tr2("ZOPAKOVAŤ ÚSEK","RESTART SECTION")])
+		buttons.append(["leave" if t.mode==Trip.Mode.MOVING or t.homeward or t.relief else "title",tr2("ÚVODNÁ PONUKA","TITLE SCREEN")])
 	elif setting:
 		var on:=tr2("ZAP.","ON")
 		var off:=tr2("VYP.","OFF")
@@ -180,11 +247,11 @@ func menu_sheet():
 			["music",tr2("HUDBA","MUSIC")+"   /   "+(on if game.audio.music else off)],
 			["calm",tr2("MENEJ POHYBU","REDUCE MOTION")+"   /   "+(on if reduced else off)],
 			["quality",tr2("DETAILY","DETAIL")+"   /   "+(tr2("NÍZKE","LOW") if game.eco else tr2("VYSOKÉ","HIGH"))],
-			["language","SLOVENČINA    /    ENGLISH"],
+			["language",tr2("JAZYK   /   SLOVENČINA","LANGUAGE   /   ENGLISH")],
 			["credits",tr2("O HRE","CREDITS"),5],
 			["back",tr2("HOTOVO","DONE"),1]]
 	var count:=buttons.size()
-	var box:=modal(449,105+64*count,tr2("Prestávka","Paused") if paused else tr2("Nastavenia","Settings"))
+	var box:=modal(672 if h<550. and setting else 456,105+64*count,tr2("Prestávka","Paused") if paused else tr2("Nastavenia","Settings"))
 	var rows:=2 if box.size.y/count<49. else 1
 	var bh:=(box.size.y+8.)/ceilf(float(count)/rows)
 	var bw:=(box.size.x+8.)/rows
@@ -192,4 +259,6 @@ func menu_sheet():
 		var data:Array=buttons[i]
 		var row:=floori(float(i)/rows)
 		var col:=i%rows
-		button(data[0],R(box.position.x+col*bw,box.position.y+row*bh,bw-8,bh-8),data[1],data[2] if data.size()>2 else 0,22)
+		var r:=R(box.position.x+col*bw,box.position.y+row*bh,bw-8,bh-8)
+		if setting and i<6: switch_row(data[0],r,data[1])
+		else: button(data[0],r,data[1],data[2] if data.size()>2 else 0,22)

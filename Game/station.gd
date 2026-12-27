@@ -11,12 +11,6 @@ func lineup(x:float,y:float,length:float,selected:float):
 	var float_x:=x+length*selected*.25
 	ring(float_x,y,11.1,PAPER,2)
 
-func hint_line(value:String,y:float,wide:float,kind:=0):
-	var span:=minf(wide,text_width(value,21,1)+36.)
-	var active_plate:Color=[INK,LEAF,GOLD,RED][kind]
-	plinth(R((w-span)*.5,y-20,span,40),active_plate)
-	ink(value,w*.5,y,21,INK if kind==2 else CREAM,span-20,0,1)
-
 func flag(world_position:Vector3,colour:Color,kind:int):
 	var scene=game.world
 	var at:Vector2=scene.camera.unproject_position(scene.people.to_global(world_position))/unit
@@ -42,32 +36,66 @@ func flag(world_position:Vector3,colour:Color,kind:int):
 			2: asterisk(px,py,10,shade)
 			3: ink("47",px,py-.4,22,shade,26,0)
 
-func platform():
-	var x:=margin
-	var y:=margin
-	var bar:=w-2*margin-67
-	var ht:=58. if short else 67.
-	plinth(R(x,y,bar,ht),INK)
-	if not slim:
-		badge("47",x+10,y+8,(ht-16)/.895)
-	var a:=x+(14. if slim else 77.)
-	var title:String=Words.STOPS[t.stop_id()].to_upper()
-	var count:="%d / 5"%(t.leg+1)
-	if t.homeward: count=tr2("SVETLÁ","LIGHTS")+"  %d/4"%t.promises()
-	var right:=x+bar
-	ink(title,a,y+ht*.5-1,30 if slim else 34,PAPER,bar*.54 if slim else bar*.33)
-	if not slim:
-		lineup(a+bar*.344,y+ht*.5,bar*.253,t.leg)
-		ink((tr2("SVETLÁ","LIGHTS")+"    %d / 4"%t.promises()) if t.homeward else tr2("PEČIATKY","STAMPS")+"    %d / 5"%t.stamps(),right-20,y+ht*.5,22,GOLD,bar*.245,1)
+# Suspension bars and thumb screws keep the stop sign aligned to the same
+# edge in a portrait window. The actual stations and their order never rotate.
+func hanging_sign():
+	var width:=minf(501.,w-18.)
+	var tall:=59. if short else 66.
+	var x:=(w-width)*.5
+	var z:=x+width
+	var top:=12. if short else 18.
+	var mid:=top+tall*.5
+	for side in [x+31.,z-31.]:
+		tick(side,-1,side,top+9,INK,7.)
+		tick(side-1,-1,side-1,top+9,LINE,2.)
+	var rim:=R(x,top,width,tall)
+	plinth(R(x,top+3,width,tall),Color("1e1914a9"),10.)
+	plinth(rim,INK,9.)
+	plinth(rim.grow(-2.2),PAPER,8.)
+	plinth(rim.grow(-4.4),LEAF,7.)
+	plinth(rim.grow(-7.3),CREAM,6.)
+	stock(rim.grow(-8.))
+	for edge in [x+11,z-11]:
+		dot(edge,mid,2.4,INK)
+		tick(edge-1.6,mid+.96,edge+1.6,mid-.96,LINE,1.)
+	var edge:=z-68
+	var height:=tall-14
+	var station:String=Words.STOPS[t.stop_id()].to_upper()
+	var count:=tr2("PEČIATKY","STAMPS")+"   %d/5"%t.stamps()
+	if t.homeward: count=tr2("SVETLÁ","LIGHTS")+"   %d/4"%t.promises()
+	var area:=height+17.
+	badge("47",x+17,mid-height*.4,height*.9)
+	var start:=x+area
+	var stop_w:=(edge-start)*.59
+	ink(station,start,mid-1.,30,INK,stop_w)
+	var span:=edge-start-stop_w-6
+	var second:=edge-span
+	if t.relief:
+		var action:=tr2("NÁKLAD","WAYBILL")
+		if span>=124: action="I   "+action+"   %d/4"%t.relief.restored()
+		button("cargo",R(second,top+8,span,tall-16),action,3,20)
 	else:
-		ink(count,right-11,y+ht*.5,21,GOLD,bar*.36,1,1)
-	button("pause",R(w-margin-58,y,58,ht),"II",0,28)
-	var after:=h-margin
-	var hw:=50. if short else 58.
-	var display_w:=minf(w-2*margin,756.)
+		ink(count,second+span*.5,mid+10,18,RED,span,0,1)
+		tick(second+5,mid-9,edge-5,mid-9,LEAF,1.7)
+		for index in 5:
+			var px:=second+5+(span-10)*index*.25
+			dot(px,mid-9,4.6,LEAF)
+			if index!=t.leg: dot(px,mid-9,2.6,CREAM)
+			if t.collected(t.station(index)): dot(px,mid-9,2.1,RED)
+	button("pause",R(edge+8,top+8,43,tall-16),"II",2,24)
+
+func platform():
+	hanging_sign()
+	var hw:=46. if short else 52.
+	var display_w:=minf(w-32,803.)
 	var left:=(w-display_w)*.5
 	var mid:=(display_w-16.)/3
-	var base:=after-hw
+	var base:=h-hw-13.
+	var small:=display_w<589.
+	var rise:=38. if short else 96. if small else 70.
+	var top:=base-rise
+	var r:=R(left-13,top,display_w+26,h-top+7)
+	paper(r,false)
 	var chosen:=t.nearby()
 	var selected:=t.current_target
 	var stamped:=t.collected(t.stop_id())
@@ -75,6 +103,7 @@ func platform():
 	if stamped: t0=tr2("ALBUM","ALBUM")
 	var boarding:=tr2("KABÍNA","CAB")
 	if t.leg==4: boarding=tr2("LAMPÁŠ","LANTERN") if t.homeward else tr2("MAJÁK","BEACON")
+	if t.relief and t.leg==4: boarding=tr2("BALÓN","BALLOON")
 	var prefix:="" if slim else "2   "
 	button("stamp",R(left,base,mid,hw),prefix+t0,4 if selected==Trip.Place.STAMP else 3 if stamped else 0)
 	if t.leg<4:
@@ -88,20 +117,32 @@ func platform():
 		Trip.Place.PASSENGER: act=tr2("OSLOVIŤ","TALK")
 		Trip.Place.DOORS: act=tr2("NASTÚPIŤ","BOARD") if t.route_open else name
 		Trip.Place.STAMP: act=t0
-	if not short:
-		var box:=minf(264.,display_w-130)
-		var xx:=(w-box)*.5
-		button("walk_left",R(xx-61,base-61,52,49),"",0,20,false)
-		chevron(xx-35,base-36,10,GOLD,false)
-		button("action",R(xx,base-61,box,49),("" if slim else "E    ")+act,2,21)
-		button("walk_right",R(xx+box+9,base-61,52,49),"",0,20,false)
-		chevron(xx+box+35,base-36,10,GOLD,true)
 	var msg:String=tr2("Oslov cestujúceho","Talk to the passenger")+"   /   "+name
 	if t.route_open: msg=tr2("Nastúp do kabíny","Board the tram")
 	if t.leg==4: msg=tr2("Kam patrí Jarov lampáš?","Where should the lantern go?") if t.homeward else tr2("Rozhodni o svetle majáka","Aim the beacon")
+	if t.relief:
+		if t.leg==4: msg=copy.restored()
+		elif t.route_open: msg=copy.inventory(t.stamps())
+		else: msg=copy.switch_name()+"    /    "+name
 	if game.notice_age>0: msg=game.notice
-	if not short or game.notice_age>0:
-		hint_line(msg,y+ht+30,w-2*margin,1 if game.notice_age>0 else 0)
+	var ink_tone:=LEAF if game.notice_age>0 else INK
+	if short:
+		ink(msg,w*.5,top+19,19,ink_tone,display_w,0,1)
+	else:
+		var box:=minf(207. if small else 191.,display_w-125)
+		var xx:=(w-box)*.5 if small else left+display_w-box-61
+		var text_x:=left if small else left+55
+		var text_w:=display_w if small else xx-text_x-82
+		var text_y:=top+22 if small else top+35
+		if not small: punch(left+23,text_y,12.,t.stop_id(),1. if stamped else 0.,LEAF)
+		ink(msg,text_x+text_w*.5,text_y,21,ink_tone,text_w,0,1)
+		var action_y:=base-55
+		button("walk_left",R(xx-59,action_y,50,45),"",5,20,false)
+		chevron(xx-34,action_y+22,9,INK,false)
+		button("action",R(xx,action_y,box,45),("" if slim else "E    ")+act,2,21)
+		button("walk_right",R(xx+box+9,action_y,50,45),"",5,20,false)
+		chevron(xx+box+34,action_y+22,9,INK,true)
+	perforation(left-9,base-5,display_w+18)
 	if not t.route_open:
 		flag(Vector3(3.38,2.973,-Trip.FRIEND+1.106),GOLD,1)
 	elif t.leg<4: flag(Vector3(2.48,2.968,-Trip.DOOR),GOLD,3)
@@ -111,16 +152,21 @@ func platform():
 func pick_button(id:String,r:Rect2,i:int):
 	register(id,r)
 	var hot:bool=engaged(id) or game.held(id)
-	plinth(Rect2(r.position+Vector2(0,4),r.size),DEEP)
-	plinth(r,GOLD if hot else INK if i==0 else LEAF)
-	var text_color:=INK if hot else PAPER
+	var back:=GOLD if hot else LEAF if i else RED
+	var text_color:=INK if hot else CREAM
+	impression(r,back,text_color)
 	var amount:=r.position.x+29.
-	dot(amount,r.get_center().y,16,INK if hot else PAPER)
-	ink(str(i+1),amount,r.get_center().y,22,GOLD if hot else INK,24,0)
-	var x:=r.position.x+54
-	var width:=r.size.x-67
+	var mid:=r.get_center().y
+	var line:=r.position.x+51
+	ring(amount,mid,15,text_color,1.3)
+	ring(amount,mid,12,text_color,1.)
+	ink(str(i+1),amount,mid,20,text_color,24,0)
+	for n in 6:
+		dot(line,mid+(n-2.5)*7,1.,text_color)
+	var x:=r.position.x+61
+	var width:=r.size.x-73
 	ink(copy.order(t.leg,i),x,r.position.y+r.size.y*.298,25,text_color,width)
-	ink(copy.mission(t.leg,i),x,r.position.y+r.size.y*.701,19,INK if hot else CREAM,width,-1,1)
+	ink(copy.mission(t.leg,i),x,r.position.y+r.size.y*.701,19,text_color,width,-1,1)
 	mark(id,r)
 
 func conversation():
@@ -145,13 +191,23 @@ func conversation():
 	var name_y:=top+(53. if narrow else 46.)
 	var name_x:=start+(.0 if not narrow else 83.)
 	if not narrow:
-		portrait(t.stop_id(),ready,top+tall-14,left+wide*.122,wide*.233)
-		tick(start-10,top+18,start-10,p.end.y-18,LINE,2)
+		var height:=minf(tall-36.,wide*.227)
+		var xx:=left+wide*.117
+		dot(xx,top+tall*.5,height*.482,Color("d7c89d"))
+		ring(xx,top+tall*.5,height*.457,CREAM,2.)
+		portrait(t.stop_id(),ready,top+tall-16,xx,height)
+		tick(left+22,top+tall-15, start-18,top+tall-15,INK,2.)
+		perforation(start-9,top+13,tall-26,false)
+		print_line(start+6,top+75,available-8,RED)
 	else:
 		portrait(t.stop_id(),ready,top+91,start+36,80)
 		tick(start,top+91,start+73,top+91,INK,2)
 	ink(copy.cast(i).to_upper(),name_x,name_y-13,32,RED,right-name_x-92)
-	ink(copy.role(i),name_x,name_y+14,21,LEAF,right-name_x-81,-1,1)
+	var role:=copy.role(i)
+	if t.relief:
+		role=copy.restored() if i==4 else copy.inventory(t.stamps())
+		if narrow: role=role.replace("Batérie","B").replace("Káble","K").replace("Súpravy","S").replace("Batteries","B").replace("Cables","C").replace("Kits","K")
+	ink(role,name_x,name_y+14,21,LEAF,right-name_x-81,-1,1)
 	button("back",R(right-85,top+19,66,47),tr2("SPÄŤ","BACK"),0,18)
 	var base:=p.end.y-19
 	var ch:=76. if not narrow else 72. if tall>420 else 65.

@@ -42,38 +42,65 @@ func souvenir(i:int,x:float,y:float,r:float,acquired:bool):
 			dot(x+15*z,y+8*z,2.46*z,c)
 
 func album():
-	var narrow:=slim and (not short or w<490.)
+	var narrow:=w<628.
 	var heading:=tr2("Spiatočný lístok","Return ticket") if t.homeward else tr2("Cestovný lístok","Travel ticket")
-	var r:=modal(798,605 if narrow else 475,heading,"%d / 5"%t.stamps())
+	var r:=modal(819,659 if narrow else 512,heading,"%d / 5"%t.stamps())
 	var message:=tr2("Nová pečiatka","New stamp") if t.fresh_stamp else tr2("Už je v albume","Already stamped")
 	var base:=r.end.y-52
 	var x:=r.get_center().x
-	ink(message+"   /   "+Words.STOPS[t.stop_id()],x,r.position.y+26,26,RED,r.size.x,0)
 	var span:=r.size.x/(3. if narrow else 5.)
-	var centre:=(r.position.y+base)*.5
-	var row:=(base-r.position.y-112.)*.5
-	var radius:=minf(span*.333,minf(42.,(row-36.)*.5) if narrow else 46.)
+	var first:=r.position.y+43.
+	var lower:=base-62.
+	var row:=(lower-first)*(.5 if narrow else 1.)
+	var radius:=clampf(minf(span*.34,row*.238),12.,45.)
+	var square:=clampf((row-2.*radius-54.)/3.,8.,16.)
+	var pressed:=smoothstep(.0,.214,game.phase) if not reduced else 1.
+	var title:String=message+"   /   "+Words.STOPS[t.stop_id()]
+	if r.size.x>480:
+		ink(title,r.position.x,r.position.y+17,25,RED,r.size.x*.67)
+		ink(ticket_number(),r.end.x,r.position.y+17,19,LEAF,r.size.x*.279,1,1)
+	else: ink(title,x,r.position.y+17,25,RED,r.size.x,0)
+	print_line(r.position.x,first-5,r.size.x,LEAF)
 	for i in 5:
-		var xx:=r.position.x+span*(i+.5)
-		var yy:=centre-14.
-		if narrow:
-			xx=r.position.x+span*((i%3)+(.5 if i<3 else 1.))
-			yy=r.position.y+37.+row*(.5 if i<3 else 1.5)
-		var growth:float=1.0 if reduced or not t.fresh_stamp or i!=t.stop_id() else 1.+.19*(1.-smoothstep(.0,.32,game.phase))
-		souvenir(i,xx,yy,radius*growth,t.collected(i))
-		ink(Words.STOPS[i],xx,yy+radius+20,20,INK,span-5,0,1)
+		var col:=i if not narrow else i%3
+		var second:=narrow and i>2
+		var xx:=r.position.x+span*(col+(.5 if not second else 1.))
+		var top:=first+(row if second else .0)
+		var acquired:=t.collected(i)
+		var focused:=acquired and t.fresh_stamp and i==t.stop_id()
+		var tint:=LEAF if acquired else FADE
+		var mark_height:=row-27.-3.*square
+		var scale:=1.+.179*(1.-pressed) if focused else 1.
+		if col: perforation(xx-.5*span,top+7,row-12,false,true)
+		var min_pt:=minf(radius,mark_height*.412)
+		if min_pt>13.: souvenir(i,xx,top+mark_height*.475,min_pt*scale,acquired)
+		var centre:=top+row-28.-1.5*square
+		punch(xx,centre,square,i,pressed if focused else 1. if acquired else .0,tint)
+		ink(Words.STOPS[i],xx,top+row-13,19,INK,span-5,0,1)
+		if focused and not reduced and game.phase<.365:
+			# The four paper dots rise from their actual positions. No independent
+			# movement or clock changes when the reduced motion setting is on.
+			var drift:float=smoothstep(.04,.365,game.phase)
+			for k in HOLES[i]:
+				var dx:float=(k%3)-1.
+				var dy:float=floori(k/3.)-1.
+				var alpha:=1.-drift
+				dot(xx+dx*square*(1.+drift),centre+dy*square-26.*drift,square*.267,Color(CREAM,alpha))
+	perforation(r.position.x,lower,r.size.x,true,true)
 	var info:=tr2("Tri pečiatky a tri splnené sľuby otvoria dva ďalšie konce.","Three stamps and three kept promises unlock two more endings.")
 	if t.homeward:
 		info=tr2("Rozsvieť tri stanice a objavíš ďalšie dva závery. Pečiatky z cesty hore ostanú uložené.",
 			"Light three stations for two more endings. Your stamps from the climb stay saved.")
-	if not short: dash(r.position.x,base-59,r.size.x,LINE)
+	if t.relief: info=tr2("Dve pečiatky dajú súpravu na doplnenie nákladu.","Two stamps earn a kit to top up your load.")
 	paragraph(info,R(r.position.x,base-60,r.size.x,55),18,FADE,true,1)
 	button("action",R(r.position.x,base,r.size.x,52),tr2("ZALOŽIŤ LÍSTOK","PUT TICKET AWAY"),1)
 
 func departure():
 	var i:=t.leg
 	var next:=i+1
-	var box:=modal(666,581,tr2("Svetlá doliny","Valley lights") if t.homeward else tr2("Kabína","Driver’s cab"),"%02d   /   04"%next)
+	var title:=tr2("Svetlá doliny","Valley lights") if t.homeward else tr2("Kabína","Driver’s cab")
+	if t.relief: title=copy.switch_name()
+	var box:=modal(666,581,title,"%02d   /   04"%next)
 	var y:=box.position.y
 	var x:=box.position.x
 	var wide:=box.size.x
@@ -88,11 +115,15 @@ func departure():
 	chevron(centre,y+19,7,LEAF)
 	lineup(x+12,upper,wide-24,i)
 	var lower:=upper+(17 if short_fit else 26)
-	plinth(R(x,lower,wide,66 if short_fit else 81),INK)
+	var height:=66 if short_fit else 81
+	fill(R(x,lower,wide,height),Color("ebdab2"))
+	print_line(x,lower,wide,LEAF)
+	print_line(x,lower+height-4,wide,LEAF)
+	stock(R(x,lower,wide,height))
 	var m:=t.decisions[i]
 	var task:String=copy.cast(i).to_upper()+"     /     "+copy.order(i,m)
-	ink(task,centre,lower+(18 if short_fit else 24),24,GOLD,wide-24,0)
-	ink(copy.mission(i,m),centre,lower+(45 if short_fit else 56),21,PAPER,wide-19,0,1)
+	ink(task,centre,lower+(18 if short_fit else 24),24,RED,wide-24,0)
+	ink(copy.mission(i,m),centre,lower+(45 if short_fit else 56),21,INK,wide-19,0,1)
 	var gap:=lower+(72 if short_fit else 92)
 	var guide:=tr2("Drž W alebo šípku hore. Na dotyk stačí ťuknúť na Ťah. Keď sa rozsvieti schránka, stlač medzerník alebo Zvonček.",
 		"Hold W or Up. On touch, tap Drive once. When a post box lights up, press Space or tap Bell.")
@@ -110,9 +141,13 @@ func departure():
 			guide=tr2("Zapni ťah cez T alebo dotykom. Pri značke zazvoň podľa čísla. Použi medzerník alebo Zvonček.",
 				"Tap Drive or press T. At each marker, ring the number shown using Space or Bell.")
 		if not t.assisted: guide+=tr2(" Brzdi klávesom S."," Brake with S.")
+	if t.relief:
+		guide=tr2("Výhybka alebo medzerník, potom Ťah alebo T. Zastav pri sklade, odovzdaj zásoby a znova zapni ťah.",
+			"Switch or Space, then Drive or T. Stop at the bay, deliver supplies, then apply power again.")
+		if not t.assisted: guide+=tr2(" Brzdi cez S."," Brake with S.")
 	var high:=base-57
 	paragraph(guide,R(x,gap,wide,high-gap-3),19 if not short_fit else 17,INK,true,2)
-	button("assist",R(x,high,wide,46),tr2("ASISTENT","ASSIST")+"   /   "+(tr2("ZAPNUTÝ","ON") if t.assisted else tr2("VYPNUTÝ","OFF")),3 if t.assisted else 0,20)
+	switch_row("assist",R(x,high,wide,46),tr2("ASISTENT","ASSIST")+"   /   "+(tr2("ZAPNUTÝ","ON") if t.assisted else tr2("VYPNUTÝ","OFF")))
 	var small:=minf(wide*.34,155.)
 	button("back",R(x,base,small,51),tr2("SPÄŤ","BACK"),0)
 	button("action",R(x+small+9,base,wide-9-small,51),tr2("VYRAZIŤ","DEPART"),1)
@@ -143,15 +178,20 @@ func arriving():
 	var dy:=gap/(2 if cols else 1)
 	var values:=["%d%%"%result.smooth,"%d%%"%result.precision,"%d / 2"%result.marks,"%d.%d s"%[floori(result.time*.1),result.time%10]]
 	var labels:=[tr2("POHODLIE","COMFORT"),tr2("PRESNOSŤ","ACCURACY"),copy.mail().to_upper(),tr2("ČAS","TIME")]
-	if t.homeward and t.decisions[i]==0:
+	if (t.homeward and t.decisions[i]==0) or (t.relief and (t.relief.fixed[i]==1 or (t.relief.fixed[i]==2 and t.decisions[i]==1))):
 		labels[2]=tr2("BEZ ŤAHU","COAST")
-		values[2]="%d%%"%t.charge_on(3-i)
-	plinth(R(x,chart_top,a,gap),INK)
+		values[2]="%d%%"%t.charge_on(3-i if t.homeward else i)
+	fill(R(x,chart_top,a,gap),Color("ebdab255"))
+	print_line(x,chart_top,a,LEAF)
+	print_line(x,chart_top+gap-4,a,LEAF)
+	stock(R(x,chart_top,a,gap))
+	for j in (1 if cols else 3): perforation(x+(j+1)*dx,chart_top+9,gap-16,false,true)
+	if cols: dash(x+5,chart_top+dy,a-10,LINE)
 	for n in 4:
 		var ix:=x+dx*((n%2 if cols else n)+.5)
 		var iy:=chart_top+dy*(1 if cols and n>1 else 0)
-		ink(labels[n],ix,iy+dy*.289,18,SKY,dx-6,0,1)
-		ink(values[n],ix,iy+dy*.669,26,PAPER,dx-6,0)
+		ink(labels[n],ix,iy+dy*.321,19,LEAF,dx-7,0,1)
+		ink(values[n],ix,iy+dy*.641,29,INK,dx-7,0)
 	var tip:=tr2("V cieľovom pásme","Within the stop zone") if result.ok else tr2("Po prejazde pomohol výpravca.","The station master helped after the overshoot.")
 	ink(tip,r.get_center().x,b-28,20,LEAF if result.ok else RED,a,0,1)
 	button("action",R(x,b,a,52),tr2("VYSTÚPIŤ","STEP OUT"),1)

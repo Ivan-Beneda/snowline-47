@@ -2,6 +2,10 @@ extends RefCounted
 
 const Line=preload("res://line.gd")
 const Shape=preload("res://surface.gd")
+const Relief=preload("res://relief.gd")
+const Yard=preload("res://yard.gd")
+var bays:Array[Yard]=[]
+var yard_markers:Array[Node3D]=[]
 const Depot=preload("res://depot.gd")
 var depots:Array[Depot]=[]
 const SPAN:=100
@@ -55,6 +59,11 @@ func height(s:float,x:float)->float:
 	var low:=-.12+bank+wave+2.55*sin(.033*s)*sin(x*.09)+1.15*sin(s*.081+x*.19)
 	var hill:=13.0+15.0*(.36+.5*sin(s*.035+x*.019))
 	var offset:=base_height+away*low+uplift*hill+.19*sin(.35*s+x*.68)*smoothstep(2.,6.,a)
+	if x>0 and x<21.:
+		var road:=Relief.proximity(s,8.)
+		if road>=0:
+			var apron:float=smoothstep(Relief.START[road]-8.,Relief.START[road],s)*(1.-smoothstep(Relief.END[road],Relief.END[road]+8.,s))
+			offset=lerpf(offset,-.318,apron*(1.-smoothstep(8.7,21.,x)))
 	var valley:=Line.gorge(s+.92*absf(x)*sin(.237*x-.057*s)*smoothstep(3,21,a))
 	return offset-(16.2+1.6*cos(s*.04))*valley*(1.0-uplift*.93)
 
@@ -133,6 +142,13 @@ func _rails(q,l,d:int):
 				if absf(i-st)<18:
 					side=1.0
 					radius=4.95
+			var road:=Relief.proximity(i,3.)
+			if road>=0:
+				side=1.
+				radius=8.582
+				if absf(i-Relief.HALT[road]+9.)<12.5:
+					q.beam(Line.point(i,0.,4.675),Line.point(i+20.,0,4.675),.028,.028,POST)
+					continue
 			var foot:=Line.point(i,side*radius,-.67)
 			var tip:=Line.point(i,0,4.675)
 			q.block(foot+Vector3.UP*3.1,Line.frame(i,false),Vector3(.15,6.21,.17),POST)
@@ -179,6 +195,9 @@ func _grove(root:Node3D,origin:int):
 			if absf(s-st)<16.0 and magnitude<=20.0: obstacle=true
 			if absf(s-st)<49.0 and side>0 and magnitude<29.0: obstacle=true
 		if obstacle or Line.gorge(s)>.14: continue
+		# Keep the crew and launch pad in shot on narrow displays.
+		if s>1710. and s<1788. and x<0. and x> -29.: continue
+		if x>0. and x<21. and Relief.proximity(s,7.)>=0: continue
 		var kind:=rng.randi_range(0,2)
 		if i%6==0: kind=3
 		var h:=rng.randf_range(4.6,12.9) if kind!=3 else rng.randf_range(.8,2.4)
@@ -252,11 +271,12 @@ func _station(root:Node3D,q,l,n:int):
 		for u in 3:
 			var at:=s+float(k)*(21.0+12.43*u)
 			var lateral:=rng.randf_range(10.1,18.75)
+			if Relief.proximity(at,5.)>=0: lateral+=5.82
 			var h:=height(at,lateral)
 			q.block(Line.point(at,lateral,h-1.153),Line.frame(at,false),Vector3(7.5,2.32,8.35),SNOW)
 			_build(root,CHALET,at,lateral,h,.81+rng.randf()*.19)
 		_bench(q,p+b*Vector3(4.31,.605,k*6.428),b)
-		var foot:=p+b*Vector3(2.338,.604,k*11.257)
+		var foot:=p+b*Vector3(2.338,.604,13.07 if k>0 else -11.257)
 		q.block(foot+Vector3.UP*1.63,b,Vector3(.101,3.291,.101),POST)
 		q.block(foot+Vector3.UP*3.23,b,Vector3(.37,.217,.37),POST)
 		weather.lamp(root,foot+Vector3.UP*3.522,3.728,Color("ffbb57d4"))
@@ -280,12 +300,17 @@ func _station(root:Node3D,q,l,n:int):
 	weather.lamp(root,stand+b*Vector3(-.287,1.167,0),1.461,Color("ffcc4cc3"))
 	l.block(stand+b*Vector3(-.252,1.156,0),b,Vector3(.035,.202,.377),LIT)
 
-func _mileposts(root:Node3D,q,l,d:int):
+func _mileposts(root:Node3D,d:int):
 	for j in 4:
 		for i in 2:
 			var s:float=Line.BELLS[j][i]
 			if s<d or s>=d+SPAN: continue
 			var b:=Line.frame(s,false)
+			var cluster:=Node3D.new()
+			var q:=Shape.new()
+			var l:=Shape.new()
+			root.add_child(cluster)
+			if i==0: yard_markers.append(cluster)
 			for k in [-1,1]:
 				var foot:=Line.point(s,2.794*k,-.266)
 				q.block(foot+Vector3.UP*1.683,b,Vector3(.171,3.717,.172),POST)
@@ -295,7 +320,7 @@ func _mileposts(root:Node3D,q,l,d:int):
 				for m in 3:
 					var centre:=foot+b*Vector3(0,2.655+m*.154,.133)
 					q.block(centre,b,Vector3(.509-.09*m,.182,.098),Color("57382f"))
-				weather.lamp(root,foot+b*Vector3(0,2.464,.196),2.43,Color("ffb241e6"))
+				weather.lamp(cluster,foot+b*Vector3(0,2.464,.196),2.43,Color("ffb241e6"))
 				l.block(foot+b*Vector3(0,2.454,.117),b,Vector3(.134,.122,.113),Color("fff1b7"))
 				# The reverse face is a bell in a green enamel frame. Give the
 				# descending driver a visible mark even with effects turned down.
@@ -305,8 +330,10 @@ func _mileposts(root:Node3D,q,l,d:int):
 				l.taper(crown-b.y*.307,crown,.232,.124,LIT,8)
 				l.taper(crown-b.y*.362,crown-b.y*.303,.061,.061,LIT,6)
 				l.block(crown+b.y*.045,b,Vector3(.07,.091,.106),LIT)
-				weather.lamp(root,back+b*Vector3(0,.0,-.254),2.52,Color("55e6c6bf"),.38)
+				weather.lamp(cluster,back+b*Vector3(0,.0,-.254),2.52,Color("55e6c6bf"),.38)
 				if Line.bridge(s)>=0: q.beam(foot,Line.point(s,1.71*k,-.48),.187,.242,POST)
+			q.add(cluster,"Mail",shade)
+			l.add(cluster,"Chime",lights,false)
 
 func chunk(k:int)->void:
 	var d:=k*SPAN-50
@@ -322,7 +349,13 @@ func chunk(k:int)->void:
 	_grove(unit,d)
 	for n in Line.STOPS.size():
 		if Line.STOPS[n]>=d and Line.STOPS[n]<d+SPAN: _station(unit,q,lit,n)
-	_mileposts(unit,q,lit,d)
+	for id in 4:
+		if Relief.HALT[id]>=d and Relief.HALT[id]<d+SPAN:
+			var bay:=Yard.new()
+			bays.append(bay)
+			unit.add_child(bay)
+			bay.install(self,id)
+	_mileposts(unit,d)
 	q.add(unit,"Bank",shade,true)
 	lit.add(unit,"Lamps",lights,false)
 

@@ -13,6 +13,8 @@ const Place=Trip.Place
 var reader:=preload("res://reader.gd").new()
 var world:=Valley.new()
 var trip:=Trip.new()
+var crew_session:Trip
+var return_session:Trip
 var book:=Words.new()
 var storage:=Storage.new()
 var audio:=Sound.new()
@@ -40,7 +42,8 @@ var last_target:=-1
 var overlay:=false
 
 func _ready():
-	testing=not OS.has_feature("web") and ("--verify-journey" in OS.get_cmdline_user_args() or OS.get_environment("SNOWLINE_CAPTURES")!="")
+	var args:=OS.get_cmdline_user_args()
+	testing=args.has("--verify-storage") or (not OS.has_feature("web") and (args.has("--verify-journey") or OS.get_environment("SNOWLINE_CAPTURES")!=""))
 	storage.enabled=not testing
 	add_child(world)
 	add_child(audio)
@@ -54,8 +57,21 @@ func _ready():
 	if OS.has_feature("web"):
 		var win=JavaScriptBridge.get_interface("window")
 		if win and win.snowReady: win.snowReady()
-	if testing and "--verify-journey" in OS.get_cmdline_user_args():
+	if args.has("--verify-storage"):
+		var stage:=args[args.find("--verify-storage")+1] if args[-1]!="--verify-storage" else ""
+		verify_storage.call_deferred(stage)
+	elif testing and args.has("--verify-journey"):
 		verify_trip.call_deferred()
+
+func verify_storage(stage:String):
+	set_physics_process(false)
+	set_process(false)
+	await get_tree().process_frame
+	var valid:=preload("res://storage_probe.gd").verify(self,stage)
+	await get_tree().process_frame
+	print("SNOWLINE storage ",stage," ",valid)
+	await drain_audio()
+	get_tree().quit(0 if valid else 2)
 
 func _notification(what:int):
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
@@ -90,8 +106,9 @@ func say(sk:String,en:String,secs:=2.):
 
 func update_state():
 	book.homeward=trip.homeward
+	book.relief=trip.relief
 	if trip.homeward: book.beam=trip.summit.end
-	var eye:="%s-%d-%d-%s-%s-%d-%s"%[panel,trip.mode,trip.leg,home,trip.route_open,how,trip.homeward]
+	var eye:="%s-%d-%d-%s-%s-%d-%s"%[panel,trip.mode,trip.leg,home,trip.route_open,how,trip.homeward]+("-crew" if trip.relief else "")
 	if eye!=state:
 		state=eye
 		overlay=false
@@ -108,16 +125,16 @@ func update_state():
 			last_target=-1
 	if trip.dirty:
 		trip.dirty=false
-		if not trip.homeward:
-			storage.commit(self,true)
-			if storage.file_failed: say("Postup ostane v pamäti hry.","Progress will last for this session.",4.)
+		storage.commit(self,true)
+		if storage.file_failed: say("Postup ostane v pamäti hry.","Progress will last for this session.",4.)
 	while trip.alerts.size():
 		var sound:String=trip.alerts.pop_front()
 		match sound:
 			"first": say("Najprv sa porozprávaj s cestujúcim.","Talk to the passenger first.")
 			"walk": say("Zvoľ cieľ alebo sa priblíž.","Pick a destination or walk closer.")
 			"board":
-				say("Sľub prijatý. Nastúp do kabíny.","Promise made. Board the tram.",3.1)
+				if trip.relief: say("Naložené. Nastúp do kabíny.","All loaded. Board the tram.",3.1)
+				else: say("Sľub prijatý. Nastúp do kabíny.","Promise made. Board the tram.",3.1)
 				audio.cue(&"stars",-12.)
 			"stamp": audio.cue(&"stamp",-6.)
 			"start": audio.cue(&"whistle",-8.)
@@ -129,7 +146,20 @@ func update_state():
 				say("Signál prijatý    +120","Signal received    +120",1.3)
 			"charged":
 				audio.cue(&"stars",-12.,1.12)
-				say("Batéria je nabitá","Battery charged",1.55)
+				if trip.relief: say("Linka overená   +120","Line checked   +120",2.)
+				else: say("Batéria je nabitá","Battery charged",1.55)
+			"turn":
+				audio.cue(&"bell",-6.,.84)
+				say("Výhybka prestavená","Points set",1.5)
+			"siding":
+				audio.cue(&"sign",-10.)
+				say("Na odbočke   +120","Siding   +120",1.45)
+			"bypass": say("Odbočka ostala za nami.","Missed the siding.",2.75)
+			"overrun": say("Sklad ostal za nami.","Missed the loading bay.",2.75)
+			"dock": audio.cue(&"brake",-11.)
+			"fit","skip":
+				audio.cue(&"wood",-8.)
+				say("Pokračuj cez Ťah alebo T.","Tap Drive or T to resume.",2.7)
 			"mail":
 				audio.cue(&"bell",-5.,1.115)
 				say("List doručený    +120","Mail delivered    +120",1.3)
@@ -156,7 +186,46 @@ func title():
 	home=true
 	panel="title"
 	previous.clear()
+	if trip.relief or trip.homeward:
+		var assist:=trip.assisted
+		trip=Trip.new()
+		trip.assisted=assist
 	if saved: trip.restore(storage.memory)
+	update_state()
+
+func begin_crew(resume:bool):
+	var assist:=trip.assisted
+	if not resume or not crew_session:
+		crew_session=Trip.new()
+		crew_session.crew_service(trip if not home else null)
+		crew_session.dirty=true
+	trip=crew_session
+	trip.assisted=assist
+	home=false
+	panel=""
+	previous.clear()
+	world.people.snap(trip)
+	update_state()
+
+func begin_return(resume:bool):
+	var assist:=trip.assisted
+	if resume:
+		if not home or not return_session: return
+	else:
+		if home or trip.relief or trip.mode!=Mode.FINISH: return
+		# A finished descent may belong to a different playthrough than
+		# the current climb. Repeat it with its own summit decisions.
+		var descent:=Trip.new()
+		if not descent.restore(trip.checkpoint()) or not descent.return_service(): return
+		descent.dirty=true
+		return_session=descent
+	trip=return_session
+	trip.assisted=assist
+	home=false
+	panel=""
+	previous.clear()
+	world.people.snap(trip)
+	audio.cue(&"whistle",-12.,.74)
 	update_state()
 
 func new_journey():
@@ -201,12 +270,28 @@ func activate(id:String):
 			if how<3: how+=1
 			else: dismiss()
 		"new": new_journey()
+		"crew":
+			if (home and panel=="title") or (trip.mode==Mode.FINISH and trip.homeward and not panel):
+				show_menu("brief")
+		"start_crew":
+			if panel=="brief":
+				if crew_session and crew_session.mode!=Mode.FINISH: show_menu("replace_crew")
+				else: begin_crew(false)
+		"resume_crew":
+			if panel=="brief" and crew_session: begin_crew(true)
+		"fit0","fit1","skip":
+			if not panel and trip.mode==Mode.WORK: trip.install(["fit0","fit1","skip"].find(id))
+		"cargo":
+			if panel in ["","pause"] and trip.relief: show_menu("cargo")
+		"resume_return":
+			if panel=="title": begin_return(true)
 		"return":
-			if not home and not panel and trip.homeward and trip.mode==Mode.FINISH:
-				if not trip.restore(storage.memory): return
-			if not home and not panel and trip.return_service():
-				world.people.snap(trip)
-				audio.cue(&"whistle",-12.,.74)
+			if trip.relief and not home and not panel and trip.mode==Mode.FINISH:
+				begin_crew(false)
+				return
+			if not home and not panel and trip.mode==Mode.FINISH:
+				if return_session and return_session.mode!=Mode.FINISH: show_menu("replace_return")
+				else: begin_return(false)
 		"continue":
 			if saved and trip.restore(storage.memory):
 				panel=""
@@ -215,9 +300,11 @@ func activate(id:String):
 				world.people.snap(trip)
 		"confirm":
 			if panel=="replace": new_journey()
+			elif panel=="replace_crew": begin_crew(false)
+			elif panel=="replace_return": begin_return(false)
 			elif panel=="leave": title()
-			elif panel=="restart" and trip.homeward:
-				if trip.restart_descent():
+			elif panel=="restart" and (trip.homeward or trip.relief):
+				if trip.restart_section():
 					panel=""
 					previous.clear()
 			elif panel=="restart" and saved and trip.restore(storage.memory):
@@ -263,6 +350,7 @@ func accept():
 			_: activate("back")
 	elif trip.mode==Mode.FINISH: activate("title")
 	elif trip.mode==Mode.MOVING: activate("bell")
+	elif trip.mode==Mode.WORK: hud.focus_step(1)
 	elif trip.mode==Mode.TALK and not trip.route_open:
 		hud.focus="choice0"
 		hud.keyboard=true
@@ -284,7 +372,11 @@ func key(code:int,down:bool,shift:=false):
 		return
 	if code==KEY_H and not panel and trip.mode in [Mode.MOVING,Mode.FINISH,Mode.PLATFORM]:
 		overlay=not overlay
+	elif code==KEY_R and panel=="title" and return_session: activate("resume_return")
 	elif code==KEY_R and not panel and trip.mode==Mode.FINISH: activate("return")
+	elif code==KEY_N: activate("crew")
+	elif code==KEY_I and trip.relief and panel in ["","cargo"]:
+		activate("back" if panel else "cargo")
 	elif code==KEY_M: activate("mute")
 	elif code==KEY_P and not home and (not panel or panel=="pause"):
 		activate("back" if panel else "pause")
@@ -299,7 +391,8 @@ func key(code:int,down:bool,shift:=false):
 		elif not walk or (hud.keyboard and hud.focus): accept()
 		else: activate("action")
 	elif code in [KEY_1,KEY_2,KEY_3] and not panel:
-		if trip.mode==Mode.TALK and not trip.route_open and code!=KEY_3: activate("choice0" if code==KEY_1 else "choice1")
+		if trip.mode==Mode.WORK: activate(["fit0","fit1","skip"][code-KEY_1])
+		elif trip.mode==Mode.TALK and not trip.route_open and code!=KEY_3: activate("choice0" if code==KEY_1 else "choice1")
 		elif walk:
 			if code==KEY_1: activate("person")
 			if code==KEY_2: activate("stamp")
@@ -384,11 +477,12 @@ func _physics_process(dt:float):
 	elif trip.mode==Mode.MOVING:
 		trip.step(dt,y_input())
 		var mark:=trip.next_box()
-		if mark>=0 and mark!=signalled and absf(trip.bell_distance())<=trip.bell_range():
+		if mark>=0 and mark!=signalled and absf(trip.bell_distance())<=trip.bell_range() and (not trip.relief or mark==1):
 			audio.cue(&"sign",-11.)
 			signalled=mark
 		if last_target>=0 and mark!=last_target and not (trip.bells&(1<<last_target)):
-			if trip.homeward: say("Signál neprišiel.","Missed the signal.",1.33)
+			if trip.homeward or trip.relief:
+				if not trip.relief or last_target>0: say("Signál neprišiel.","Missed the signal.",1.33)
 			else: say("Schránka zostala prázdna.","Missed the post box.",1.41)
 		last_target=mark
 	update_state()
@@ -499,6 +593,7 @@ func verify_trip():
 		await get_tree().process_frame
 		var points:=trip.score
 		var ending:=trip.finale()
+		if valid: valid=await verify_crew()
 		simulated_tap(KEY_ENTER)
 		simulated_tap(KEY_ENTER)
 		valid=valid and not trip.homeward and trip.mode==Mode.FINISH and trip.finale()==2 and storage.memory==climb
@@ -507,6 +602,117 @@ func verify_trip():
 	if not hud.violations.is_empty(): print("SNOWLINE layout ",hud.violations)
 	await drain_audio()
 	get_tree().quit(0 if valid else 2)
+
+func inspect_state(id:String,snapshot:Callable):
+	if snapshot.is_valid(): await snapshot.call(id)
+	else:
+		world.display_trip(self,.0167)
+		await get_tree().process_frame
+
+func reach(code:int,expected:int)->bool:
+	simulated_tap(code)
+	for n in 400:
+		_physics_process(Trip.STAND)
+		if trip.current_target==Place.NONE: break
+	return trip.mode==expected
+
+# Exercise the packaged keyboard paths and the same controls used by F2.
+func verify_crew(snapshot:=Callable())->bool:
+	if not testing or storage.enabled: return false
+	var old:=storage.memory.duplicate(true)
+	var linked:=trip.homeward
+	simulated_tap(KEY_N)
+	if panel!="brief": return false
+	await inspect_state("brief",snapshot)
+	activate("start_crew")
+	if not trip.relief or home or panel: return false
+	if linked and (trip.relief.lantern!=1 or trip.relief.tools!=1): return false
+	for i in 5:
+		if trip.mode!=Mode.PLATFORM or trip.leg!=i: return false
+		await inspect_state("stop%d"%i,snapshot)
+		if i==0:
+			simulated_tap(KEY_P)
+			await inspect_state("pause",snapshot)
+			activate("help")
+			for page in 4:
+				await inspect_state("page%d"%page,snapshot)
+				activate("next")
+			activate("back")
+		if not reach(KEY_2,Mode.ALBUM_PAGE): return false
+		await inspect_state("stamp%d"%i,snapshot)
+		simulated_tap(KEY_ENTER)
+		simulated_tap(KEY_I)
+		await inspect_state("waybill%d"%i,snapshot)
+		simulated_tap(KEY_I)
+		if not reach(KEY_1,Mode.TALK): return false
+		await inspect_state("talk%d"%i,snapshot)
+		var choice:=KEY_1 if i in [0,3] else KEY_2
+		simulated_tap(choice)
+		if i==4: break
+		if not reach(KEY_3,Mode.CAB): return false
+		await inspect_state("cab%d"%i,snapshot)
+		simulated_tap(KEY_ENTER)
+		await inspect_state("switch%d"%i,snapshot)
+		simulated_tap(KEY_SPACE)
+		simulated_tap(KEY_T)
+		for n in 1800:
+			if trip.mode!=Mode.MOVING: break
+			if n==495:
+				notice_age=0.
+				await inspect_state("spur%d"%i,snapshot)
+			if n==619: await inspect_state("rail%d"%i,snapshot)
+			_physics_process(Trip.STAND)
+		if trip.mode!=Mode.WORK: return false
+		await inspect_state("bay%d"%i,snapshot)
+		if i==1:
+			var before:=trip
+			simulated_tap(KEY_P)
+			activate("leave")
+			await inspect_state("leave",snapshot)
+			activate("confirm")
+			if not home or trip.relief: return false
+			activate("crew")
+			await inspect_state("resume",snapshot)
+			activate("start_crew")
+			await inspect_state("replace",snapshot)
+			activate("back")
+			activate("resume_crew")
+			if trip!=before or trip.mode!=Mode.WORK: return false
+		simulated_tap(choice)
+		if trip.mode!=Mode.MOVING: return false
+		await inspect_state("loaded%d"%i,snapshot)
+		simulated_tap(KEY_T)
+		var over:=false
+		for n in 6000:
+			if trip.mode!=Mode.MOVING: break
+			if n==69: await inspect_state("lift%d"%i,snapshot)
+			if n==200:
+				notice_age=0.
+				await inspect_state("rejoin%d"%i,snapshot)
+			var bridge:=Line.bridge(trip.distance)>=0
+			var coast:=trip.saving_power() and trip.bridge_target()<=6. and (trip.bridge_target()>0. or bridge)
+			if action_latch==coast: simulated_tap(KEY_T)
+			if trip.bell_delay<=0. and absf(trip.bell_distance())<4.:
+				await inspect_state("call%d-%d"%[i,trip.taps_left()],snapshot)
+				simulated_tap(KEY_SPACE)
+			if not over and bridge and trip.bridge_target() < -52.:
+				over=true
+				await inspect_state("cross%d"%i,snapshot)
+			_physics_process(Trip.STAND)
+		if trip.mode!=Mode.ARRIVAL or not trip.results[i].done: return false
+		await inspect_state("arrival%d"%i,snapshot)
+		simulated_tap(KEY_ENTER)
+	await inspect_state("finale",snapshot)
+	simulated_tap(KEY_I)
+	await inspect_state("manifest",snapshot)
+	simulated_tap(KEY_I)
+	simulated_tap(KEY_H)
+	phase=8.
+	await inspect_state("scene",snapshot)
+	simulated_tap(KEY_H)
+	var valid:=trip.mode==Mode.FINISH and trip.finale()==7 and trip.promises()==4 and trip.stamps()==5 and storage.memory==old
+	print("RED SWITCH run ",valid," score ",trip.score," ending ",trip.finale()," manifest ",trip.relief.fixed," via Dolinky ",linked)
+	return valid
 
 # A capture can run at fixed FPS in less than a single real audio buffer.
 # Leave the mixer time to consume stop requests before a scripted quit.

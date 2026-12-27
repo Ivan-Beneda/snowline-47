@@ -1,4 +1,4 @@
-SNOWLINE 47    /    LINKA 47                                      1.1.0
+SNOWLINE 47    /    LINKA 47                                      1.2.0
 Posledný spoj na hvezdáreň                            Slovensky · English
 
 Rozbaľ celý priečinok a spusti Snowline47.exe. Súbor Snowline47.pck
@@ -18,6 +18,16 @@ PRVÁ JAZDA
    kam má zasvietiť maják. Ďalšie závery odomknú tri splnené sľuby
    a tri pečiatky.
 
+PRÍSTROJE
+
+Číslo v červenom kruhu je limit, pod ručičkou nájdeš rýchlosť.
+Na páse nad ovládačmi sleduj vzdialenosť k najbližšej zastávke,
+značky zvončeka a most. Ak brzdíš sám, porovnaj brzdnú dráhu
+s tým, koľko metrov zostáva. Ťah prepneš páčkou vpravo. Pri zmene
+na Voľnobeh beží motor, ďalším stlačením ho vypneš. Brzda je vľavo
+od zvončeka. Tlačidlá C1 až C4 menia pohľad. II pozastaví hru.
+S každou pečiatkou pribudne na lístku iná štvorica dierok.
+
 SVETLÁ DOLINY
 
 Po rozsvietení majáka stlač R alebo vyber Späť do Doliniek. Nora
@@ -27,9 +37,28 @@ bez ťahu. Za mostom stlač T znova. Pri signáloch sleduj obe značky.
 Ak uvidíš 2×, zazvoň a po chvíľke zazvoň znova. V oboch prípadoch
 zastav v pásme. Tri rozsvietené stanice sprístupnia ďalšie závery.
 
-Návrat odohráš na jeden záťah. Môžeš ho pozastaviť a zopakovať úsek.
-Ak skončíš skôr, cez Pokračovať a R ho začneš pri hvezdárni.
-Uložené pečiatky aj koniec pôvodnej cesty ostanú zachované.
+Návrat má vlastný lístok. Hru môžeš zavrieť a po spustení v ponuke
+stlačiť R. Pokračuješ od poslednej stanice. Pečiatky aj koniec cesty
+hore ostávajú uložené oddelene.
+
+ČERVENÁ VÝHYBKA
+
+Stlač N v ponuke alebo po návrate do Doliniek. Jaro ti po návrate
+dá zásoby navyše. V ponuke prejdi cez Červenú výhybku na Pokračovať.
+Po spustení začínaš pri poslednej stanici. Náklad, opravy a sľuby
+sa načítajú z tvojho lístka. Vykládka platí až po dojazde na stanicu.
+
+1. Na nástupišti oslov cestujúceho. Dostaneš batériu alebo kábel.
+   V sklade potrebuješ dva kusy. Dve pečiatky dajú súpravu, ktorá
+   doplní jeden chýbajúci kus. Náklad skontroluješ cez I.
+2. Vyraz z kabíny. Ešte pred zapnutím ťahu stlač medzerník alebo
+   Výhybku. Potom zapni ťah cez T. Asistent zastaví pri sklade.
+3. Vylož dve batérie cez 1 alebo dva káble cez 2. Cez 3 odídeš bez
+   vykládky. Znova stlač T. Po batériách zazvoň pri značke, pri kábli
+   prejdi 80 % mosta bez ťahu. Pre sľub dodaj zvolený druh, potvrď
+   signál a zastav v pásme. Cez P môžeš zopakovať celý úsek.
+4. Dve pece, dva telefóny a tri splnené sľuby otvoria posledné dva
+   z ôsmich koncov. Na hvezdárni rozhodni o listoch pre Jara.
 
 A / D         chôdza             W / S           ťah a brzda
 1 / 2         voľba odpovede     1 / 2 / 3       osoba, pečiatka, dvere
@@ -38,9 +67,9 @@ T             stály ťah          C               zmena kamery
 H             skryť rozhranie    M               vypnúť alebo zapnúť zvuk
 
 V nastaveniach sa dá znížiť úroveň detailov, obmedziť pohyb kamery
-a vypnúť hudbu. Cesta hore sa ukladá pri stanici. Po prerušení jazdy
-sa úsek začne od poslednej stanice. Nová hra nahradí uloženú cestu
-až po potvrdení. Kontrolný režim --verify-journey uloženú cestu nemení.
+a vypnúť hudbu. Každá z troch jázd má vlastnú pozíciu. Ukladajú sa
+príchody do stanice, pečiatky, rozhodnutia aj záver. Nová hra nahradí
+rozhranú cestu po potvrdení. Kontrola --verify-journey ju nemení.
 
 -----------------------------------------------------------------------
 
@@ -63,6 +92,16 @@ FIRST JOURNEY
    the beacon at the end. Three stamps and three kept promises open
    up two more endings.
 
+IN THE CAB
+
+The number in the red circle is the limit. Your speed is under the
+needle. The paper strip shows the distance to the next stop, bell
+markers and bridge. If you brake manually, compare braking distance
+to metres left. Tap the right lever for power. When it shows Coast,
+tap again to cut power. The brake is to the left of the bell. C1 to
+C4 cycle through views. II pauses the run. Collect stamps to reveal
+a different pattern of four punch holes at each stop.
+
 VALLEY LIGHTS
 
 After lighting the beacon, press R or choose Return to Dolinky.
@@ -72,9 +111,29 @@ again after crossing. For signals, watch both markers. If you see 2×,
 ring twice with a short gap. Both options require a stop in the zone.
 Light three stations to open two more endings.
 
-Play the return in one sitting. You can pause and retry a section.
-After closing the game, choose Continue and press R to start again
-at the observatory. Your original stamps and ending remain saved.
+The return has a separate ticket. After reopening, press R at the
+title to resume at the last station. The climb retains its own stamps
+and ending.
+
+RED SWITCH
+
+Press N at the title or after completing Valley lights. Jaro adds
+supplies if you came all the way back. Choose Red Switch and Resume.
+After reopening, you start at the last station with your cargo,
+repairs and accepted job. Unloading counts once you reach the station.
+
+1. Talk to the passenger to load one battery or reel. A depot needs
+   two of the same kind. Two stamps give a kit to replace a single
+   missing unit. I opens the waybill.
+2. Choose Depart. Press Space or Switch before applying power. Tap T
+   to drive. Assist stops at the loading bay.
+3. Press 1 to unload batteries, 2 for reels, or 3 to leave without
+   unloading. Press T again. With batteries, ring at the marker.
+   With cable, coast 80% of the bridge. Deliver the promised kind,
+   confirm the signal and stop in the station zone. P lets you
+   restart a section, including its stock and elapsed time.
+4. Two heaters, two phones and three promises unlock the last two
+   of eight endings. Decide how to give Jaro his letters.
 
 A / D         walk               W / S           power and brake
 1 / 2         choose a reply     1 / 2 / 3       person, stamp, doors
@@ -83,11 +142,14 @@ T             toggle power       C               cycle cameras
 H             toggle HUD         M               toggle sound
 
 Settings include reduced motion, lower detail and music controls.
-The climb resumes at the last station. Starting a new journey replaces
-the previous checkpoint after confirmation. The verification route
-leaves personal saves untouched.
+Each journey saves station arrivals, stamps, decisions and the ending.
+Replacing an unfinished journey requires confirmation. Verification
+uses separate data and leaves personal saves untouched.
 
-Local save      %APPDATA%\Godot\app_userdata\Snowline 47\snowline47.json
+Save folder     %APPDATA%\Godot\app_userdata\Snowline 47
+Climb           snowline47.json (also settings)
+Valley lights   snowline47-valley.json
+Red Switch      snowline47-switch.json
 Play online     https://ivan-beneda.vezen.chatgpt.site/?p=snowline-47
 Source          https://github.com/Ivan-Beneda/snowline-47
 Engine          Godot 4.7.2    https://godotengine.org/license/

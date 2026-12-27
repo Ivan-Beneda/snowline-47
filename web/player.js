@@ -13,13 +13,36 @@
   document.documentElement.lang = en ? 'en' : 'sk';
   window.snowLanguage = requested === 'sk' || en ? requested : '';
   window.snowStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Keep the same three tickets in web storage until the asynchronous
+  // user filesystem has caught up. Test launches use separate filenames.
+  const ticket = /^user:\/\/snowline47(?:-verify)?(?:-valley|-switch)?\.json$/;
+  window.snowReadTicket = (name) => {
+    if (!ticket.test(name)) return '';
+    try {
+      const row = localStorage.getItem(name);
+      return row && row.length < 8192 ? row : '';
+    } catch {
+      return '';
+    }
+  };
+  window.snowWriteTicket = (name, value) => {
+    if (!ticket.test(name) || typeof value !== 'string' || value.length >= 8192) return false;
+    try {
+      localStorage.setItem(name, value);
+      return localStorage.getItem(name) === value;
+    } catch {
+      // Storage restrictions and quota must leave ordinary IDBFS saves usable.
+      return false;
+    }
+  };
   const label = (sk, english) => (en ? english : sk);
   if (en) {
     document.title = 'Snowline 47';
     document.querySelector('meta[name="description"]').content =
-      'Drive the last tram to the observatory and light four stations on the way home at dawn.';
+      'Drive to the observatory, light the valley at dawn, then take the freight wagon to four mountain sidings.';
     byId('gameName').firstChild.textContent = 'Snowline ';
     byId('subtitle').textContent = 'Last tram to the observatory';
+    byId('fare').textContent = 'Travel ticket';
     byId('stopCount').textContent = '5 stops';
     status.textContent = 'Preparing the line…';
     retry.textContent = 'Try again';
@@ -281,7 +304,7 @@
         if (total > 0 && received > 0) {
           meter.value = Math.max(meter.value, Math.min(0.99, received / total));
           byId('percent').textContent = Math.floor(meter.value * 100) + ' %';
-          stops.forEach((s, i) => s.classList.toggle('served', i <= meter.value * stops.length));
+          stops.forEach((s, i) => s.classList.toggle('served', i <= meter.value * (stops.length - 1)));
           if (meter.value > 0.97)
             status.textContent = label('Rozsvecujem stanicu…', 'Lighting the station…');
         }
